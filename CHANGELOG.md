@@ -4,6 +4,11 @@ Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init_
 
 ## Unreleased
 
+## v0.11.0 -- 2026-12-03
+
+- **agni-pariksha**, a new skill: puts any application (CLI, TUI, desktop, web, mobile, API, library, extension) through a trial by fire. A panel of perfectionist reviewer agents (UI/UX, code, robustness, and security, performance, accessibility or docs where they apply) reviews it in parallel, the orchestrator verifies and fixes every finding, then a perfectionist tester agent uses and breaks the whole thing; reviewers, fixes and tester loop until all of them say GREEN on the same commit. `scripts/ledger.py` keeps the loop's rounds, findings (stable ids, ones that come back after a fix), decisions and the gate, outside the repo.
+- `vishvakarma off NAME` turns a tool and its own skill off together (since v0.10.0 gave narada, sangam and the others a skill of the same name, `off narada` turned off only the skill and left the tool on).
+
 ## v0.10.0 -- 2026-12-03
 
 A skill for every Vayu tool (vayu-tools, ekatva, dvarapala, narada, sangam, darshan, sarathi), and Sārathi's MCP server for every agent.

@@ -170,7 +170,7 @@ back: `dd`), `s` (sync: `Space r s`), `d` (doctor: `Space c d`), `t` (test:
 | `vishvakarma ui` | the app ([above](#the-app)) |
 | `vishvakarma sync` | gives every agent all of it (`-n`: only say what would change) |
 | `vishvakarma doctor` | checks every agent has everything; exit 1 if not |
-| `vishvakarma off NAME` | turns a skill or tool off for every agent (`vishvakarma on NAME` turns it back on); kept in `~/.config/vishvakarma/off.toml` |
+| `vishvakarma off NAME` | turns a skill or tool (a tool and its own skill together) off for every agent (`vishvakarma on NAME` turns it back on); kept in `~/.config/vishvakarma/off.toml` |
 | `vishvakarma unsync` | takes back everything vishvakarma added |
 | `vishvakarma new NAME` | starts a skill of your own in `~/.config/vishvakarma/skills/NAME` |
 | `vishvakarma path [NAME]` | where the skills (or one skill) live |
@@ -230,10 +230,11 @@ Only servers whose command is installed are registered.
 ## Vayu's skills
 
 <!-- skills: written by scripts/site.py from skills/ -->
-13 skills, each with its full instructions on the [Skills page](https://theyashsawarkar.github.io/vishvakarma/skills/):
+14 skills, each with its full instructions on the [Skills page](https://theyashsawarkar.github.io/vishvakarma/skills/):
 
 | Skill | What it does, and when an agent uses it |
 |---|---|
+| [`agni-pariksha`](skills/agni-pariksha/SKILL.md) | Put an application through a trial by fire - a panel of perfectionist reviewer agents (UI/UX, code, robustness, plus security, performance, accessibility or docs when they apply) review it in parallel, every finding is fixed, then a perfectionist tester agent runs and breaks the whole thing, and the loop repeats (reviewers, fix, tester, fix) until every one of them gives a green signal on the same commit. Works for any kind of application - CLI, TUI, desktop GUI, website, web app, mobile app, API or service, library, browser extension. Use when the user asks to review, audit, harden, polish or test a tool or app "from every angle", "until it's perfect", with several agents, a review loop or a green signal from everyone, or names agni-pariksha. |
 | [`darshan`](skills/darshan/SKILL.md) | Show the user a PDF, image or Markdown file in their terminal (a tmux popup) through darshan (tools mcp__darshan__*), find such files anywhere on the system by name, and answer the questions they ask about what they're reading, beside the page. Read this before the first darshan call, and whenever you want the user to look at a document, picture, report or Markdown file you made or found, when they ask to see or read one, or when they ask about the page they're on. Covers opening, finding, the question-and-answer loop, and what not to use it for. |
 | [`dsr`](skills/dsr/SKILL.md) | Write and send the user's Daily Status Report (DSR), the end-of-day email with a Time \| Tasks table and links to the day's commits, for any date. Builds the day from the user's git commits, checks the timetable (start and end, lunch, no gaps) and sends it through narada as an HTML table in its weekly thread - a new mail on Monday, a reply-all to the previous DSR Tuesday to Saturday. Use when the user asks for a DSR, daily status report, daily report, status mail or end-of-day update, or to send or backfill one for a date. |
 | [`dvarapala`](skills/dvarapala/SKILL.md) | Ask the user, or have them approve, through dvarapala (tools mcp__dvarapala__*) - ask_user for a decision you need (one to four questions with options; it opens on the laptop and the user's phone at once), request_commands for commands that need root or that your sandbox blocks (as root or as the user), and secrets (API tokens, passwords) the user types into its window and that land in a file you read. Read this before the first dvarapala call, whenever you would ask the user a question, need sudo or root, hit a sandbox or permission block, or need a token or password. Covers when to use which, writing good questions and commands, reading the results, and what never to do. |

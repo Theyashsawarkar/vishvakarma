@@ -101,20 +101,19 @@ def new(name: str) -> int:
     return 0
 
 
-def kind_of(name: str) -> str | None:
-    if any(s.name == name for s in skills()):
-        return "skills"
-    if any(s.name == name for s in servers()):
-        return "servers"
-    return None
+def kinds_of(name: str) -> list[str]:
+    """Where a name lives: a skill, a tool (MCP server), or both (a tool with its own skill)."""
+    return [kind for kind, items in (("skills", skills()), ("servers", servers()))
+            if any(s.name == name for s in items)]
 
 
 def switch(name: str, is_off: bool) -> int:
-    kind = kind_of(name)
-    if not kind:
+    kinds = kinds_of(name)
+    if not kinds:
         print(f"vishvakarma: no skill or tool called {name}", file=sys.stderr)
         return 1
-    set_off(kind, name, is_off)
+    for kind in kinds:  # a tool and its skill go off (and on) together
+        set_off(kind, name, is_off)
     print(f"{name} {'off' if is_off else 'on'} for every agent")
     return run_sync(dry=False, quiet=True)
 
