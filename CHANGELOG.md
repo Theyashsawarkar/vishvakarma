@@ -4,6 +4,10 @@ Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init_
 
 ## Unreleased
 
+## v0.10.0 -- 2026-12-03
+
+A skill for every Vayu tool (vayu-tools, ekatva, dvarapala, narada, sangam, darshan, sarathi), and Sārathi's MCP server for every agent.
+
 - **A skill for every Vayu tool**, so no agent mixes them up: `vayu-tools` (which tool for which job, and the ones that look alike: phone SMS vs WhatsApp, ask_user vs Sārathi's chat, darshan vs xdg-open), and `ekatva`, `dvarapala`, `narada`, `sangam`, `darshan`, `sarathi`, each saying which call does what, what waits for the user's approval and how to read its result, and what never to do. The MCP servers' descriptions name their skill and say the traps (ekatva's phone paths start at `~`; sangam never through `gh` directly; narada isn't phone SMS).
 - **Sārathi's MCP server for every agent**: added to `mcp.toml` (`sarathi mcp --agent {agent}`), not only Claude Code.
 - Website: pranali joins the family list in the footer; the site builder passes ruff.
