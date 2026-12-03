@@ -4,32 +4,37 @@
 # "{agent}" in args or env becomes the agent's name (claude, codex, ...).
 
 [servers.dvarapala]
-description = "Run commands as root (or as you, outside your sandbox) after the user approves each one: request_root_commands"
+description = "Ask the user a question (ask_user, reaches their phone too), run commands as root or outside your sandbox after they approve each one (request_commands), and get secrets they type into a file (never into the chat). Skill: dvarapala"
 command = "dvarapala"
 args = ["--mcp"]
 
 [servers.darshan]
-description = "Show the user PDFs, images and Markdown in their terminal, find files by name across the system, and answer what they ask about what they're reading"
+description = "Show the user a PDF, image or Markdown file in their terminal, find such files by name across the system, and answer what they ask beside the page. Skill: darshan"
 command = "darshan"
 args = ["mcp"]
 
 [servers.ekatva]
-description = "The user's phone: status, ring, lock, SMS and calls (asks the user first), its clipboard and files, keeping the laptop awake"
+description = "The user's Android phone: status, ring, lock, SMS and calls (the user allows each), its clipboard and files (paths start at ~), installing APKs you built and their logs, linked Vayu apps, keeping the laptop awake (jyoti). Skill: ekatva"
 command = "ekatva"
 args = ["mcp"]
 env = { EKATVA_AGENT = "{agent}" }
 
 [servers.narada]
-description = "The user's Gmail, Google Chat and WhatsApp: list, search, read, draft and send (sends ask the user first; html for tables)"
+description = "The user's Gmail, Google Chat and WhatsApp: list, search, read, draft and send as the user (undo window or approval; pass why); never phone SMS, which is ekatva. Skill: narada"
 command = "narada"
 args = ["mcp"]
 
 [servers.sangam]
-description = "The user's GitHub pull requests: list, read, diff; comment, review and merge after the user approves"
+description = "The user's GitHub pull requests across their gh accounts: list, read, diff; comment, review and merge only after the user approves in a popup (never gh directly). Skill: sangam"
 command = "sangam"
 args = ["mcp"]
 
 [servers.sutradhar]
-description = "The user's real browser (Chrome, Firefox, Zen): open tabs, read pages, click, type, upload, download like they do; payments, passwords and OTPs are handed to the user"
+description = "The user's real browser (Chrome, Firefox, Zen), signed in as them: open tabs, read pages, click, type, upload, download; payments, passwords and OTPs are handed to the user. Skill: sutradhar"
 command = "sutradhar"
 args = ["mcp", "--name", "{agent}"]
+
+[servers.sarathi]
+description = "The user's life system: plan and each day's karma, goals, reviews, money, food, gym, style, books, skills, calendar and the chat with Sārathi; call sarathi_context first. Skill: sarathi"
+command = "sarathi"
+args = ["mcp", "--agent", "{agent}"]

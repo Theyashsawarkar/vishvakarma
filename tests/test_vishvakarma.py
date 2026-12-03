@@ -18,7 +18,7 @@ class Home:
     """A throwaway HOME with fake `claude`, `codex`, `opencode` and tool commands on PATH."""
 
     def __init__(self, commands=("claude", "codex", "opencode", "narada", "sangam", "ekatva", "dvarapala", "darshan",
-                                 "sutradhar")):
+                                 "sutradhar", "sarathi")):
         self.dir = tempfile.mkdtemp()
         self.bin = os.path.join(self.dir, "fakebin")
         os.makedirs(self.bin)
@@ -68,6 +68,8 @@ class Sync(unittest.TestCase):
         self.assertEqual(cfg["mcpServers"]["narada"], {"type": "stdio", "command": "narada", "args": ["mcp"], "env": {}})
         self.assertEqual(cfg["mcpServers"]["ekatva"]["env"], {"EKATVA_AGENT": "claude"})
         self.assertEqual(cfg["mcpServers"]["sutradhar"]["args"], ["mcp", "--name", "claude"])
+        self.assertEqual(cfg["mcpServers"]["sarathi"]["args"], ["mcp", "--agent", "claude"])
+        self.assertTrue(os.path.islink(h.path(".claude/skills/vayu-tools")))
         # The shared folder of the Agent Skills convention.
         self.assertTrue(os.path.islink(h.path(".agents/skills/dsr")))
         # Codex: a valid config.toml with the servers, skills, an index.
