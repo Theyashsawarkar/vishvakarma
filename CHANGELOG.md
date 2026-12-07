@@ -4,6 +4,8 @@ Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init_
 
 ## Unreleased
 
+- **tool-identity** says how a tool's website is published now: every `<tool>.theyashsawarkar.dev` site is served from AWS (S3 + CloudFront) by `.github/workflows/site-aws.yml` on each push to main, signing in through GitHub OIDC (no keys); a new tool copies that workflow, sets the repo's three Actions variables and adds its Cloudflare CNAME. This repo's own site moved the same way.
+
 ## v0.11.0 -- 2026-12-03
 
 - **agni-pariksha**, a new skill: puts any application (CLI, TUI, desktop, web, mobile, API, library, extension) through a trial by fire. A panel of perfectionist reviewer agents (UI/UX, code, robustness, and security, performance, accessibility or docs where they apply) reviews it in parallel, the orchestrator verifies and fixes every finding, then a perfectionist tester agent uses and breaks the whole thing; reviewers, fixes and tester loop until all of them say GREEN on the same commit. `scripts/ledger.py` keeps the loop's rounds, findings (stable ids, ones that come back after a fix), decisions and the gate, outside the repo.

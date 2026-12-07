@@ -42,6 +42,22 @@ Every Vayu tool has all three, with no exceptions:
 
 Then rebuild the site and add a CHANGELOG entry, as the tool's own notes say.
 
+## Publishing its website
+
+Every `<tool>.theyashsawarkar.dev` site is served from AWS (one S3 bucket, one
+folder per host, behind CloudFront), not GitHub Pages. For a new tool:
+
+- `docs/CNAME` holds `<tool>.theyashsawarkar.dev`.
+- Copy `.github/workflows/site-aws.yml` from any tool (vyom's, say): on a push
+  to main it uploads `docs/` and refreshes the cache. It signs in through
+  GitHub OIDC, so no keys go in the repo.
+- Give the repo the three Actions variables the workflow reads; copy them from
+  `gh variable list -R Theyashsawarkar/vyom` (`gh variable set NAME --body ...`).
+- Add the DNS record in Cloudflare: a CNAME `<tool>` pointing at the same
+  target as `vyom.theyashsawarkar.dev`, DNS only (not proxied). The
+  certificate already covers every subdomain.
+- Check `https://<tool>.theyashsawarkar.dev/` once the first run is green.
+
 ## Its screen
 
 **Colour that means something.** A screen of one colour hides what matters. Use
