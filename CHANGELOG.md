@@ -2,7 +2,7 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
-## Unreleased
+## v0.11.1 -- 2026-12-08
 
 - network: about 100 new people a week on each site, 15 a day: `linkedin_per_week` 100 (was 80), `linkedin_per_day` 15 (was 20), `x_per_day` 15 (was 25) and a new `x_per_week` (100), counted like LinkedIn's week.
 
