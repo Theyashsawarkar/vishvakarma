@@ -61,7 +61,7 @@ class Ledger(unittest.TestCase):
         rows = [row("2026-11-12T09:00:00", note="hi")] * 3 + [row("2026-11-08T09:00:00")] * 10 \
             + [row("2026-10-30T09:00:00", note="hi")] * 4 + [row("2026-11-12T09:00:00", status="already")]
         used, left = net.usage(rows, cfg, now)
-        self.assertEqual(used, {"linkedin_today": 3, "linkedin_week": 13, "notes_month": 3, "x_today": 0})
+        self.assertEqual(used, {"linkedin_today": 3, "linkedin_week": 13, "notes_month": 3, "x_today": 0, "x_week": 0})
         self.assertEqual(left, {"linkedin": 9, "notes": 2, "x": 15})
 
     def test_note_check(self):
