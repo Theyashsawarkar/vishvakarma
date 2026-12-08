@@ -4,6 +4,8 @@ Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init_
 
 ## Unreleased
 
+- network: about 100 new people a week on each site, 15 a day: `linkedin_per_week` 100 (was 80), `linkedin_per_day` 15 (was 20), `x_per_day` 15 (was 25) and a new `x_per_week` (100), counted like LinkedIn's week.
+
 - **tool-identity** says how a tool's website is published now: every `<tool>.theyashsawarkar.dev` site is served from AWS (S3 + CloudFront) by `.github/workflows/site-aws.yml` on each push to main, signing in through GitHub OIDC (no keys); a new tool copies that workflow, sets the repo's three Actions variables and adds its Cloudflare CNAME. This repo's own site moved the same way.
 
 ## v0.11.0 -- 2026-12-03

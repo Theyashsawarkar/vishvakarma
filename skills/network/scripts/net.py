@@ -38,9 +38,9 @@ STATUSES = {"sent", "followed", "pending", "accepted", "already", "skipped", "fa
 RETRY = {"failed"}
 DEFAULTS = {
     "data_dir": "~/Documents/network",
-    "linkedin_per_run": 15, "linkedin_per_day": 20, "linkedin_per_week": 80,
+    "linkedin_per_run": 15, "linkedin_per_day": 15, "linkedin_per_week": 100,
     "notes_per_month": 5, "note_chars": 200,
-    "x_per_run": 15, "x_per_day": 25,
+    "x_per_run": 15, "x_per_day": 15, "x_per_week": 100,
     "min_score": 55, "exclude_companies": [], "exclude_people": [],
 }
 X_RESERVED = {"home", "explore", "search", "i", "notifications", "messages", "settings", "intent", "share",
@@ -166,12 +166,13 @@ def usage(rows, cfg, now):
         "linkedin_week": sum(ts_of(r) >= week for r in sent),
         "notes_month": sum(ts_of(r) >= month and bool(r.get("note")) for r in sent),
         "x_today": sum(ts_of(r) >= day for r in follows),
+        "x_week": sum(ts_of(r) >= week for r in follows),
     }
     left = {
         "linkedin": max(0, min(cfg["linkedin_per_run"], cfg["linkedin_per_day"] - used["linkedin_today"],
                                cfg["linkedin_per_week"] - used["linkedin_week"])),
         "notes": max(0, cfg["notes_per_month"] - used["notes_month"]),
-        "x": max(0, min(cfg["x_per_run"], cfg["x_per_day"] - used["x_today"])),
+        "x": max(0, min(cfg["x_per_run"], cfg["x_per_day"] - used["x_today"], cfg["x_per_week"] - used["x_week"])),
     }
     return used, left
 

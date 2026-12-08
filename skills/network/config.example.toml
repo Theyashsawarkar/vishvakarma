@@ -18,12 +18,13 @@ data_dir = "~/Documents/network"
 # exclude_companies = ["Current Employer"]
 # exclude_people = ["https://www.linkedin.com/in/someone/", "@someone"]
 
-# Limits. LinkedIn restricts accounts that send too many requests: stay well under its ~100 a week.
+# Limits: about 100 new people a week on each site, 15 a day (LinkedIn restricts accounts well past ~100 requests a week).
 # linkedin_per_run = 15
-# linkedin_per_day = 20
-# linkedin_per_week = 80
+# linkedin_per_day = 15
+# linkedin_per_week = 100
 # notes_per_month = 5      # Free accounts get only a few personalised notes a month; Premium: raise it
 # note_chars = 200         # Free: 200, Premium: 300
 # x_per_run = 15
-# x_per_day = 25
+# x_per_day = 15
+# x_per_week = 100
 # min_score = 55           # people under this are not contacted
