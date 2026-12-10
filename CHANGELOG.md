@@ -2,6 +2,10 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.11.3 -- 2026-12-10
+
+- **vayu-tools** and **post-about-tool**: Kīrti posts go out on their own (the user holds a veto, never approves); a change the user asks for goes through `kirti revise` (Kīrti 0.9.0).
+
 ## v0.11.2 -- 2026-12-10
 
 - **vayu-tools** and **post-about-tool**: a story from the user's work goes to Kīrti as a brief (`kirti idea "…" --file report.html --image clean.png`), which writes the blog post first and then the LinkedIn and X posts that link it; achievements go to `kirti win` (Kīrti 0.8.0 notes each story's wins itself).

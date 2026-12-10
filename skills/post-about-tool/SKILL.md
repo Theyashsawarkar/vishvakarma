@@ -10,8 +10,11 @@ result at their job, a fix with a story) isn't posted from here: hand it to
 Kīrti as a brief, and Kīrti writes the blog post first, then the LinkedIn and X
 posts that link it, and notes the wins for the résumé:
 `kirti idea "What happened\nthe facts and numbers" --file report.html --image clean.png`
-(the image cleaned of names, IDs and URLs first). `kirti write ID --at draft`
-writes it now; `kirti blog POST_ID --live` puts the blog post up.
+(the image cleaned of names, IDs and URLs first). `kirti write ID` writes it
+now and schedules it: the user has approved everything ahead and holds a veto
+(a notice 12 hours before each post, with Skip), so never wait for or run
+`kirti approve`. When they ask for a change, `kirti revise POST_ID "what to
+change"` (`--blog` for the blog post too).
 
 A post about something should show it. Attach the associated image whenever
 one can exist; post without one only if the user says so or nothing can be
