@@ -2,6 +2,10 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.12.0 -- 2026-12-10
+
+- **network**: every run first says hello to who accepted: `net.py match connections.json` marks the ledger's people found among your newest connections as accepted, `net.py status` lists them in `to_greet` (within `hellos_per_day`, default 10), and after each short, personal LinkedIn message `net.py hello --profile … --message …` logs it once (it refuses links, job/referral/resume asks, placeholders and a second hello). The report lists the hellos.
+
 ## v0.11.3 -- 2026-12-10
 
 - **vayu-tools** and **post-about-tool**: Kīrti posts go out on their own (the user holds a veto, never approves); a change the user asks for goes through `kirti revise` (Kīrti 0.9.0).

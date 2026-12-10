@@ -61,8 +61,15 @@ class Ledger(unittest.TestCase):
         rows = [row("2026-11-12T09:00:00", note="hi")] * 3 + [row("2026-11-08T09:00:00")] * 10 \
             + [row("2026-10-30T09:00:00", note="hi")] * 4 + [row("2026-11-12T09:00:00", status="already")]
         used, left = net.usage(rows, cfg, now)
-        self.assertEqual(used, {"linkedin_today": 3, "linkedin_week": 13, "notes_month": 3, "x_today": 0, "x_week": 0})
-        self.assertEqual(left, {"linkedin": 9, "notes": 2, "x": 15})
+        self.assertEqual(used, {"linkedin_today": 3, "linkedin_week": 13, "notes_month": 3, "x_today": 0, "x_week": 0,
+                                "hellos_today": 0})
+        self.assertEqual(left, {"linkedin": 9, "notes": 2, "x": 15, "hellos": 10})
+
+    def test_hello_check(self):
+        self.assertEqual(net.hello_problem("Thanks for connecting, Jane. Your post on the payments rewrite was a good read.", 500), "")
+        for bad in ("", "Thanks! Could you give me a referral?", "Thanks, here's my resume", "See https://a.dev",
+                    "Any openings on your team?", "Hi [name]"):
+            self.assertNotEqual(net.hello_problem(bad, 500), "", bad)
 
     def test_note_check(self):
         self.assertEqual(net.note_problem("Hi, saw your post.", 200), "")
@@ -120,6 +127,44 @@ class Cli(unittest.TestCase):
         self.assertIn("1 followed on X", text)
         self.assertIn("Worth a reply on X", text)
         self.assertIn("https://x.com/bob/status/1", text)
+
+    def test_accepted_then_one_hello(self):
+        self.net("init")
+        for slug, name in (("jane-doe", "Jane Doe"), ("raj-k", "Raj K")):
+            self.net("log", "--platform", "linkedin", "--profile", f"https://www.linkedin.com/in/{slug}/", "--action",
+                     "connect", "--name", name, "--headline", "CTO at Made-up Labs", "--why", "hiring Node devs")
+        conns = os.path.join(self.tmp.name, "connections.json")
+        with open(conns, "w") as f:
+            json.dump(["https://www.linkedin.com/in/jane-doe/?trk=x", "https://www.linkedin.com/in/stranger/"], f)
+        m = self.net("match", conns)
+        self.assertIn("accepted: 1", m.stdout)
+        self.assertIn("linkedin:jane-doe (Jane Doe)", m.stdout)
+        st = json.loads(self.net("status").stdout)
+        self.assertEqual([g["name"] for g in st["to_greet"]], ["Jane Doe"])
+        self.assertEqual(st["to_greet"][0]["why"], "hiring Node devs")
+        self.assertEqual(st["waiting_to_accept"], 1)
+        self.assertNotEqual(self.net("hello", "--profile", "raj-k", "--message", "Thanks!").returncode, 0)   # not accepted
+        self.assertNotEqual(self.net("hello", "--profile", "jane-doe", "--message", "Any openings?").returncode, 0)
+        ok = self.net("hello", "--profile", "jane-doe", "--message", "Thanks for connecting, Jane. Good luck with the hiring.")
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        self.assertNotEqual(self.net("hello", "--profile", "jane-doe", "--message", "Thanks again!").returncode, 0)  # once
+        st = json.loads(self.net("status").stdout)
+        self.assertEqual((st["to_greet"], st["used"]["hellos_today"]), ([], 1))
+        self.assertEqual(self.net("check", "--platform", "linkedin", "--profile", "jane-doe").returncode, 1)
+        rp = self.net("report", "--since", "2000-01-01T00:00:00")
+        with open(rp.stdout.strip()) as f:
+            self.assertIn("1 hellos to people who accepted", f.read())
+
+    def test_hellos_stop_at_the_days_limit(self):
+        with open(self.cfg, "a") as f:
+            f.write("hellos_per_day = 1\n")
+        self.net("init")
+        for slug in ("a-1", "b-2"):
+            self.net("log", "--platform", "linkedin", "--profile", slug, "--action", "connect", "--status", "accepted")
+        self.assertEqual(len(json.loads(self.net("status").stdout)["to_greet"]), 1)
+        self.assertEqual(self.net("hello", "--profile", "a-1", "--message", "Thanks for connecting.").returncode, 0)
+        r = self.net("hello", "--profile", "b-2", "--message", "Thanks for connecting.")
+        self.assertIn("used up", r.stderr)
 
 
 if __name__ == "__main__":

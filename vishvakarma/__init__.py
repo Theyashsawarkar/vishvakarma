@@ -1,2 +1,2 @@
 """vishvakarma: skills and tools for every AI agent on this machine."""
-VERSION = "0.11.3"
+VERSION = "0.12.0"

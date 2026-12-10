@@ -10,6 +10,8 @@ LinkedIn and X, so no one is contacted twice, and the limits that keep the accou
                --category --score --note --why]   record one action, right after doing it
     net.py mark --platform P --profile URL --status S   change a row's status (accepted, withdrawn...)
     net.py note-check "text"            is a connection note within the limit?
+    net.py match connections.json       people in your recent connections who were sent a request: accepted
+    net.py hello --profile URL --message "text"   record the hello sent to someone who accepted
     net.py list [--platform P] [--days N]
     net.py report --since TS [--engage engage.json] [--note N]   the run's report (Markdown)
 
@@ -33,8 +35,10 @@ import urllib.parse
 CONFIG = os.path.expanduser("~/.config/vishvakarma/network.toml")
 FIELDS = ["ts", "platform", "key", "profile", "name", "headline", "company", "category", "score",
           "action", "note", "status", "why"]
-ACTIONS = {"connect", "follow", "skip"}
-STATUSES = {"sent", "followed", "pending", "accepted", "already", "skipped", "failed", "withdrawn"}
+ACTIONS = {"connect", "follow", "skip", "hello"}
+STATUSES = {"sent", "followed", "pending", "accepted", "already", "skipped", "failed", "withdrawn", "hello"}
+ASKS = re.compile(r"https?://|www\.|\brefer(ral|rals)?\b|\bresume\b|\bc\.?v\.?\b|\bjob openings?\b|"
+                  r"\bany openings?\b|\bhop on a call\b|\bquick call\b", re.I)
 RETRY = {"failed"}
 DEFAULTS = {
     "data_dir": "~/Documents/network",
@@ -42,6 +46,7 @@ DEFAULTS = {
     "notes_per_month": 5, "note_chars": 200,
     "x_per_run": 15, "x_per_day": 15, "x_per_week": 100,
     "min_score": 55, "exclude_companies": [], "exclude_people": [],
+    "hellos_per_day": 10, "hello_chars": 500,
 }
 X_RESERVED = {"home", "explore", "search", "i", "notifications", "messages", "settings", "intent", "share",
               "compose", "hashtag", "tos", "privacy", "login", "signup"}
@@ -167,12 +172,14 @@ def usage(rows, cfg, now):
         "notes_month": sum(ts_of(r) >= month and bool(r.get("note")) for r in sent),
         "x_today": sum(ts_of(r) >= day for r in follows),
         "x_week": sum(ts_of(r) >= week for r in follows),
+        "hellos_today": sum(ts_of(r) >= day for r in rows if r["action"] == "hello" and r["status"] == "hello"),
     }
     left = {
         "linkedin": max(0, min(cfg["linkedin_per_run"], cfg["linkedin_per_day"] - used["linkedin_today"],
                                cfg["linkedin_per_week"] - used["linkedin_week"])),
         "notes": max(0, cfg["notes_per_month"] - used["notes_month"]),
         "x": max(0, min(cfg["x_per_run"], cfg["x_per_day"] - used["x_today"], cfg["x_per_week"] - used["x_week"])),
+        "hellos": max(0, cfg["hellos_per_day"] - used["hellos_today"]),
     }
     return used, left
 
@@ -186,6 +193,35 @@ def note_problem(text, limit):
     return ""
 
 
+def latest(rows):
+    """Each person's latest row (the ledger is in time order)."""
+    out = {}
+    for r in rows:
+        out[r["key"]] = r
+    return out
+
+
+def to_greet(rows):
+    """LinkedIn people who accepted and haven't had a hello: oldest acceptance first."""
+    first = {}
+    for r in rows:
+        first.setdefault(r["key"], r)
+    return [{"profile": r["profile"], "name": r["name"], "headline": r["headline"], "company": r["company"],
+             "category": r["category"], "why": first[k]["why"], "their_note": first[k]["note"]}
+            for k, r in latest(rows).items() if r["platform"] == "linkedin" and r["status"] == "accepted"]
+
+
+def hello_problem(text, limit):
+    text = (text or "").strip()
+    if not text:
+        return "the message is empty"
+    if problem := note_problem(text, limit):
+        return problem
+    if m := ASKS.search(text):
+        return f"it asks for something or links out ({m.group(0)!r}): a hello only says thanks and one true line"
+    return ""
+
+
 def render(rows, engage, since, note=""):
     lines = [f"# Networking run - {since[:16].replace('T', ' ')}", ""]
     if note:
@@ -193,9 +229,11 @@ def render(rows, engage, since, note=""):
     by = lambda pred: [r for r in rows if pred(r)]
     li = by(lambda r: r["platform"] == "linkedin" and r["action"] == "connect" and r["status"] in ("sent", "pending"))
     xf = by(lambda r: r["platform"] == "x" and r["status"] == "followed")
-    other = by(lambda r: r not in li and r not in xf)
+    hi = by(lambda r: r["action"] == "hello")
+    other = by(lambda r: r not in li and r not in xf and r not in hi)
     lines += [f"{len(li)} LinkedIn requests ({sum(bool(r['note']) for r in li)} with a note), "
-              f"{len(xf)} followed on X, {len(other)} skipped, already connected or failed.", ""]
+              f"{len(xf)} followed on X, {len(hi)} hellos to people who accepted, "
+              f"{len(other)} skipped, already connected or failed.", ""]
 
     def people(title, group):
         if not group:
@@ -215,6 +253,7 @@ def render(rows, engage, since, note=""):
 
     lines += people("LinkedIn requests sent", li)
     lines += people("Followed on X", xf)
+    lines += people("Said hello (they accepted)", hi)
     if engage:
         lines += ["## Worth a reply on X", "", "Reply in your own words; a useful reply beats a compliment.", ""]
         for e in engage:
@@ -249,6 +288,10 @@ def main(argv=None):
             for flag in ("name", "headline", "company", "category", "score", "note", "why"):
                 p.add_argument(f"--{flag}", default="")
     sub.add_parser("note-check").add_argument("text")
+    sub.add_parser("match").add_argument("connections", help="a JSON list of profile URLs from your recent connections")
+    hp = sub.add_parser("hello")
+    hp.add_argument("--profile", required=True)
+    hp.add_argument("--message", required=True)
     ls = sub.add_parser("list")
     ls.add_argument("--platform", choices=["linkedin", "x"])
     ls.add_argument("--days", type=int, default=0)
@@ -279,6 +322,9 @@ def main(argv=None):
             "in_ledger": {"linkedin": sum(r["platform"] == "linkedin" for r in rows),
                           "x": sum(r["platform"] == "x" for r in rows)},
             "used": used, "left_this_run": left, "note_chars": cfg["note_chars"], "min_score": cfg["min_score"],
+            "hello_chars": cfg["hello_chars"], "to_greet": to_greet(rows)[:left["hellos"]],
+            "waiting_to_accept": sum(r["platform"] == "linkedin" and r["status"] in ("sent", "pending")
+                                     for r in latest(rows).values()),
         }, indent=2))
         return 0
 
@@ -294,6 +340,40 @@ def main(argv=None):
         problem = note_problem(a.text, cfg["note_chars"])
         print(problem or f"ok: {len(a.text)}/{cfg['note_chars']} characters")
         return 1 if problem else 0
+
+    if a.cmd == "match":
+        with open(a.connections, encoding="utf-8") as f:
+            urls = json.load(f)
+        if not isinstance(urls, list):
+            sys.exit("the connections file must hold a JSON list of profile URLs")
+        keys = {key("linkedin", u) for u in urls if isinstance(u, str)} - {""}
+        now_ = latest(rows)
+        marked = []
+        for k in sorted(keys):
+            r = now_.get(k)
+            if r and r["status"] in ("sent", "pending"):
+                r["status"] = "accepted"
+                marked.append(f"{k} ({r['name'] or '?'})")
+        if marked:
+            save(p["ledger"], rows)
+        print(f"accepted: {len(marked)}" + "".join(f"\n  {m}" for m in marked))
+        return 0
+
+    if a.cmd == "hello":
+        k = key("linkedin", a.profile)
+        r = latest(rows).get(k)
+        if not r:
+            sys.exit(f"{k or a.profile} is not in the ledger")
+        if r["status"] != "accepted":
+            sys.exit(f"{k} is {r['status']}: a hello goes only to someone who accepted, once")
+        if usage(rows, cfg, now)[1]["hellos"] <= 0:
+            sys.exit(f"today's hellos are used up ({cfg['hellos_per_day']} a day): the rest wait for tomorrow")
+        if problem := hello_problem(a.message, cfg["hello_chars"]):
+            sys.exit(f"message: {problem}")
+        append(p["ledger"], {**{f: r.get(f, "") for f in FIELDS}, "ts": now.isoformat(), "action": "hello",
+                             "note": a.message.strip(), "status": "hello"})
+        print(f"logged: {k} hello")
+        return 0
 
     if a.cmd in ("check", "log", "mark"):
         k = key(a.platform, a.profile)

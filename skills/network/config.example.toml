@@ -28,3 +28,5 @@ data_dir = "~/Documents/network"
 # x_per_day = 15
 # x_per_week = 100
 # min_score = 55           # people under this are not contacted
+# hellos_per_day = 10    # a short personal message to each person who accepted, at most this many a day
+# hello_chars = 500
