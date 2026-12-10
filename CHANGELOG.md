@@ -2,6 +2,10 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.11.2 -- 2026-12-10
+
+- **vayu-tools** and **post-about-tool**: a story from the user's work goes to Kīrti as a brief (`kirti idea "…" --file report.html --image clean.png`), which writes the blog post first and then the LinkedIn and X posts that link it; achievements go to `kirti win` (Kīrti 0.8.0 notes each story's wins itself).
+
 ## v0.11.1 -- 2026-12-08
 
 - network: about 100 new people a week on each site, 15 a day: `linkedin_per_week` 100 (was 80), `linkedin_per_day` 15 (was 20), `x_per_day` 15 (was 25) and a new `x_per_week` (100), counted like LinkedIn's week.

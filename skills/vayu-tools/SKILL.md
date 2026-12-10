@@ -21,6 +21,8 @@ devices, so the wrong tool is not a harmless mistake. Pick by the job:
 | Anything on a website, signed in as the user | **sutradhar** (read its skill first) | Claude in Chrome when sutradhar is connected; a headless browser for the user's accounts |
 | Show the user a document, picture or Markdown file you made or found | **darshan** `view_open` | printing a long file into the chat |
 | The user's day, plan, karma, goals, money, food, gym, style, books, chat with Sārathi | **sārathi** (call `sarathi_context` first) | inventing a plan from memory; writing to its database by hand |
+| Finished work worth a post (a measured result, a fix with a story, a launch): the blog post, then LinkedIn and X with its link | **Kīrti**, a command: `kirti idea "What happened\nthe facts and numbers" --file report.html --image clean.png` (a brief; the writer reads only those files) | posting yourself; writing the blog post by hand; naming the employer or client in anything public |
+| An achievement or key fact to remember for the user's résumé and profiles | **Kīrti**: `kirti win "…" --metric "before -> after" --tag Skill` (each story Kīrti writes notes its own); `kirti wins --export md` reads them back | a memory file; the résumé itself, unasked |
 
 ## Rules that hold for every one of them
 

@@ -5,6 +5,14 @@ description: Write and publish a social post (LinkedIn, X) about a tool, project
 
 # Posting about a tool
 
+**A story from the user's work** (not one of their public tools: a measured
+result at their job, a fix with a story) isn't posted from here: hand it to
+Kīrti as a brief, and Kīrti writes the blog post first, then the LinkedIn and X
+posts that link it, and notes the wins for the résumé:
+`kirti idea "What happened\nthe facts and numbers" --file report.html --image clean.png`
+(the image cleaned of names, IDs and URLs first). `kirti write ID --at draft`
+writes it now; `kirti blog POST_ID --live` puts the blog post up.
+
 A post about something should show it. Attach the associated image whenever
 one can exist; post without one only if the user says so or nothing can be
 shown, and say so when you do.
