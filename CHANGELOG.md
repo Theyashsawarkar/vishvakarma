@@ -2,6 +2,16 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.16.0 -- 2026-12-15
+
+- **anvikshiki** (ānvīkṣikī, "the science of inquiry"): a writing system that improves itself honestly, slowly enough not to learn noise.
+  - **The draw:** each story's frame, heat, cover visual, opening and question are drawn at random among the honest options, with the odds logged. Draws are uniform for the first 60 posts per platform, then every option stays between 10% and 60%.
+  - **The weekly fit:** log-scale reach against the platform's 14-day median, shrunk toward the average, with old posts fading.
+  - **When the odds move:** only when an option is at least 80% likely best and used at least 15 times.
+  - **The research loop:** monthly; findings are graded and enter as hypotheses, never as rules.
+  - **Who may change what:** loops never edit maryādā or a test.
+  - **scripts/learn.py:** `eligible`, `draw`, `fit`.
+
 ## v0.15.0 -- 2026-12-15
 
 Five new skills, so a story about real work is written in stages, each by the skill that knows that craft, checked against one set of facts and one set of rules:
