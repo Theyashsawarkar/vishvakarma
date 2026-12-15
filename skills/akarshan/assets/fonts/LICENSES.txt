@@ -1,0 +1,2 @@
+Inter (rsms.me/inter), JetBrains Mono (jetbrains.com/lp/mono) and Caveat (github.com/googlefonts/caveat),
+all under the SIL Open Font License 1.1 (https://openfontlicense.org). Used only to render covers (scripts/hooks.py).

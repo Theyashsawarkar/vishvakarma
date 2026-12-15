@@ -1,0 +1,42 @@
+{
+  "kind": "speed",
+  "heat": 2,
+  "metric": "time",
+  "titles": {
+    "blog": "~80% less waiting on every merge: the test database that kept crashing our CI",
+    "search": "Vitest + MongoDB: why our CI made a database per test file",
+    "description": "One line in a Vitest setup gave every test file its own MongoDB database. How we found it, and cut merge-to-live time by ~80%.",
+    "og": "One line made our CI ~5x slower than it had to be",
+    "linkedin_hook": "Every merge now waits ~80% less. It started with one line that gave each test file its own database. 🧪",
+    "x_hook": "One line in our Vitest setup made CI ~5x slower than it needed to be. 🧵"
+  },
+  "cover": {
+    "mark": "work · CI",
+    "mood": "green",
+    "number": "~80%",
+    "says": "less waiting on every merge",
+    "headline": "One line drowned our test database",
+    "chip": "fixed: one database per worker",
+    "visual": {
+      "type": "bars",
+      "items": [
+        {
+          "label": "before",
+          "value": 39,
+          "mood": "red"
+        },
+        {
+          "label": "now",
+          "value": 7.9,
+          "mood": "green",
+          "text": "−80%"
+        }
+      ]
+    }
+  },
+  "platforms": {
+    "og": {
+      "headline": "One line made our CI ~5x slower"
+    }
+  }
+}

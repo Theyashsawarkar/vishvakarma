@@ -2,6 +2,17 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.13.0 -- 2026-12-15
+
+- **akarshan** (ākarṣaṇa, "attraction"), a new skill: titles, hook lines and covers that make a developer stop scrolling, for every place one story goes, each tuned to its platform.
+  - **Titles:** the blog title, search title and description, the link preview's title, LinkedIn's first 140 characters and X's first line.
+  - **Covers:** 4:5 for LinkedIn and X, 16:9 for the blog, 1200 × 630 for link previews.
+  - **Built on the research** in references/: frames per kind of story; percentages up front and exact figures in the middle of the story, said the right way ("% less time", never "% faster"); statements over questions; real before → after over words on a card; type readable at phone size; heat 0–3; colour as mood; a fixed look whose layout varies.
+  - **scripts/hooks.py:**
+    - `derive` lists the shares and ratios the facts prove, read modestly.
+    - `check` checks a spec: lengths, numbers against the facts, wording, heat and word counts.
+    - `render` draws each platform's cover through headless Chromium; `html` gives a cover's page.
+
 ## v0.12.1 -- 2026-12-15
 
 - **sutradhar**: agents use as few tabs as the task needs, finish what they start in one, and close each when done; the skill says sutradhar now closes a session's tabs when it ends or sits an hour idle (a lent tab is handed back), and no longer parks the last tab on an idle page.
