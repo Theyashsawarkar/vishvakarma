@@ -74,3 +74,17 @@ class Words(unittest.TestCase):
                                "better": "lower", "metric": "time", "fact": "f1"}]}
         self.assertEqual([r for r, _ in guard.check("~50% less time on every request", s, "cover")], [])
         self.assertIn("order", [r for r, _ in guard.check("From 100 ms to 50", s, "cover")])
+
+
+class Prose(unittest.TestCase):
+    def test_code_and_list_markers_arent_claims(self):
+        text = "Steps:\n\n1. Open it.\n2. Run `sleep 45` there.\n3. Done.\n\n```sh\nport=8791\n```\n"
+        self.assertNotIn("truth", rules(text, "blog"))
+        self.assertIn("truth", rules("Took 45 minutes.", "blog"))
+
+    def test_a_commit_hash_isnt_a_number(self):
+        self.assertNotIn("truth", rules("Fixed in 030e9f1.", "post"))
+
+    def test_comment_followed_by_a_word_isnt_bait(self):
+        self.assertNotIn("bait", rules("I had to comment out the line that set it.", "blog"))
+        self.assertIn("bait", rules("Comment GUIDE and I'll send it", "post"))

@@ -36,7 +36,7 @@ FACTS = _facts()
 # (rule, pattern, message). Case-insensitive. Written for what a reader would recognise as the tactic.
 NEVER = [
     ("bait", r"\b(like|repost|share|retweet)\s+(this\s+)?if\b", "asks for likes or reposts (engagement bait)"),
-    ("bait", r"\bcomment\s+[\"'“]?[A-Z0-9]{2,}[\"'”]?\b", "asks for a keyword comment (engagement bait)"),
+    ("bait", r"\b(?i:comment)\s+[\"'“]?(?-i:[A-Z0-9]{2,})[\"'”]?(?!\w)", "asks for a keyword comment (engagement bait)"),
     ("bait", r"\b(follow|subscribe)\s+(me\s+)?for\s+more\b", "asks for follows (engagement bait)"),
     ("bait", r"\btag\s+(a|someone|your|3|three|two)\b", "asks readers to tag people (engagement bait)"),
     ("bait", r"\b(drop|leave)\s+a\s+[\"'“]?\w+[\"'”]?\s+(below|in the comments)\b", "asks for a token comment (engagement bait)"),
@@ -56,6 +56,16 @@ NEVER = [
 WRONG_SPEED = re.compile(r"\d+(?:\.\d+)?\s*%\s*(faster|quicker|slower)", re.I)
 TIMES_WORD = re.compile(r"\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)\s+times\s+"
                         r"(?=(faster|slower|more|less|fewer|as|the|bigger|smaller|cheaper|quicker|higher|lower)\b)", re.I)
+CODE = re.compile(r"```.*?(?:```|\Z)|`[^`\n]*`", re.S)
+LIST_MARK = re.compile(r"(?m)^[ \t]*(?:[-*+][ \t]+)?\d{1,2}[.)][ \t]")
+HEX = re.compile(r"[0-9a-f]{7,40}")
+
+
+def _prose(text):
+    """The text with code (fenced blocks, `inline`) blanked out, same length: numbers in code aren't claims."""
+    return CODE.sub(lambda m: " " * len(m.group()), text)
+
+
 CHEAPER_X = re.compile(r"\d+(?:\.\d+)?\s*[x×]\s*cheaper|\b\w+\s+times\s+(cheaper|less)\b", re.I)
 
 
@@ -76,9 +86,16 @@ def check(text, story, where, private=(), metric_rate=False):
     head = len(text) if where in UP_FRONT else (len(text) // 4 if where == "blog" else
                                                  min(len(text), 140) if where == "post" else 0)
     seen = set()
+    full, text = text, _prose(text)
+    marks = {m.end() - 3 for m in LIST_MARK.finditer(text)}   # where a numbered list's "2. " starts its number
     for m in NUM.finditer(text):
         n = _norm(m.group())
         after = text[m.end():m.end() + 3]
+        word = re.match(r"\w*", text[m.start():]).group()
+        if HEX.fullmatch(word) and re.search(r"[a-f]", word):    # a commit hash (030e9f1), not a number
+            continue
+        if any(m.start() <= k < m.end() for k in marks) and re.match(r"\s*[.)]", text[m.end():m.end() + 2]):
+            continue                                              # a numbered list's marker, not a claim
         if n in ("0", "1") or re.match(r"\s*(st|nd|rd|th)\b", after) or (n, m.start() < head) in seen:
             continue
         seen.add((n, m.start() < head))
@@ -99,7 +116,7 @@ def check(text, story, where, private=(), metric_rate=False):
             out.append(("said", f"'{m.group()}' for a time change: say '% less time' or 'Nx faster'"))
     for m in CHEAPER_X.finditer(text):
         out.append(("said", f"'{m.group()}' is ambiguous: say '% less' or 'a quarter of the cost'"))
-    low = text.lower()
+    low = full.lower()
     for name in [*(story.get("private") or []), *private]:
         name = str(name).strip()
         if len(name) >= 3 and re.search(rf"(?<!\w){re.escape(name.lower())}(?!\w)", low):

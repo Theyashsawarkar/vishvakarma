@@ -154,12 +154,14 @@ WORDS = {w: str(i) for i, w in enumerate(["zero", "one", "two", "three", "four",
                                            "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
                                            "seventeen", "eighteen", "nineteen", "twenty"])}
 
+ADVERBS = {"once": "1", "twice": "2", "thrice": "3"}      # "it woke the player once" says 1
+
 
 def _claim_numbers(text):
     """The numbers a claim says, in digits or in words ("three changes" says 3)."""
     text = str(text)
     out = {norm(n) for n in NUM.findall(text)}
-    out |= {d for w, d in WORDS.items() if re.search(rf"\b{w}\b", text, re.I)}
+    out |= {d for w, d in {**WORDS, **ADVERBS}.items() if re.search(rf"\b{w}\b", text, re.I)}
     return out
 
 

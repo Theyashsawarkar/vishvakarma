@@ -2,6 +2,15 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.18.1 -- 2026-12-15
+
+Fixes the gate refusing honest text (found re-queueing 37 stories):
+
+- **maryada**: numbers inside code (fenced blocks and `inline`) and numbered-list markers ("2. ") aren't claims;
+  a commit hash (030e9f1) isn't a number; "comment KEYWORD" bait matches only an all-caps keyword, so
+  "comment out the line" passes.
+- **tattvabodha**: "once", "twice" and "thrice" count as the numbers a claim says.
+
 ## v0.18.0 -- 2026-12-15
 
 Hardening from two independent reviews:

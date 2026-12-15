@@ -75,3 +75,8 @@ class Counts(unittest.TestCase):
     def test_a_malformed_answer_is_an_error_not_a_crash(self):
         s = dict(STORY, strength=[1], measurements="oops")
         self.assertTrue(facts.check(s)[0])
+
+
+class Adverbs(unittest.TestCase):
+    def test_once_and_twice_are_numbers(self):
+        self.assertTrue({"1", "2"} <= facts._claim_numbers("It woke once, then twice more"))
