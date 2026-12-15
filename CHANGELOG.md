@@ -2,6 +2,23 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.18.0 -- 2026-12-15
+
+Hardening from two independent reviews:
+
+- **akarshan**:
+  - Every rendered field is checked: the mark, a receipt's total and stamp, split tags, an artefact's note and labels.
+  - The numbers that shape a chart must be the facts' own or what they prove: bar values (as text too), a count's n and how many are lit, an artefact's positions.
+  - A malformed cover is an error, never a crash.
+- **tattvabodha**:
+  - A count's value must be in its fact's claim (an invented "50,000 users" no longer passes).
+  - Malformed claims, ids and shapes are errors, never crashes.
+- **maryada**:
+  - A ratio in words ("ten times faster") is checked; "three times to be sure" isn't a ratio.
+  - A proven share may lead even when it equals a measured figure ("~50% less time" for 100 → 50 ms).
+- **anvikshiki**: the draw's odds always sum to 1 within their bounds (any number of options); an option the fit hasn't seen gets the average, never a bonus.
+- **mitralabha**: net.py takes today's caps (`NET_TODAY_CAP_LINKEDIN`, `NET_TODAY_CAP_X`) from the caller, so sahaja's quiet day is enforced in code; hellos still go.
+
 ## v0.17.1 -- 2026-12-15
 
 - **tattvabodha**:

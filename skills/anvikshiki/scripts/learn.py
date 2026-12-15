@@ -63,26 +63,37 @@ def _rng(seed):
 
 def _bounded(probs):
     """The nearest odds with every option between FLOOR and CAP (when there are enough options), summing to 1:
-    options past a bound are pinned to it and the rest share what's left, in proportion."""
+    options past a bound are pinned to it, the rest share what's left in proportion, and any share left over
+    (when the bounds pin everything) goes evenly to the options still under the cap."""
     n = len(probs)
-    floor, cap = min(FLOOR, 1 / n), max(CAP, 1 / n)
+    cap = max(CAP, 1 / n)
+    floor = min(FLOOR, 1 / n, (1 - cap) / (n - 1) if n > 1 else 1.0)   # bounds that can always be met
     total = sum(probs.values()) or 1.0
     p = {k: v / total for k, v in probs.items()}
     pinned = {}
     for _ in range(n + 1):
         free = {k: v for k, v in p.items() if k not in pinned}
+        if not free:
+            break
         left = 1.0 - sum(pinned.values())
         fsum = sum(free.values())
         scaled = {k: (v / fsum * left if fsum else left / len(free)) for k, v in free.items()}
         over = {k for k, v in scaled.items() if v > cap + 1e-12}
         under = {k for k, v in scaled.items() if v < floor - 1e-12}
         if not over and not under:
-            return {**pinned, **scaled}
+            pinned.update(scaled)
+            break
         for k in over:
             pinned[k] = cap
         for k in under:
             pinned[k] = floor
-    return {**pinned, **{k: (1.0 - sum(pinned.values())) / max(1, n - len(pinned)) for k in p if k not in pinned}}
+    out = {k: pinned.get(k, floor) for k in p}
+    rest = 1.0 - sum(out.values())
+    if abs(rest) > 1e-12:
+        room = [k for k in out if out[k] < cap - 1e-12] or list(out)
+        for k in room:
+            out[k] += rest / len(room)
+    return out
 
 
 def odds(factor, options, state=None, platform="linkedin"):
@@ -92,7 +103,9 @@ def odds(factor, options, state=None, platform="linkedin"):
     if st.get("posts", 0) < UNIFORM_FIRST or factor not in (st.get("odds") or {}):
         return {o: 1 / len(options) for o in options}
     learnt = st["odds"][factor]
-    p = {o: learnt.get(str(o), FLOOR) for o in options}
+    seen = [learnt[str(o)] for o in options if str(o) in learnt]
+    default = sum(seen) / len(seen) if seen else 1 / len(options)   # an unseen option: the average, never a bonus
+    p = {o: learnt.get(str(o), default) for o in options}
     return _bounded(p)
 
 

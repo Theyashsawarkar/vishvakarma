@@ -58,6 +58,13 @@ def config(path=CONFIG):
         with open(path, "rb") as f:
             cfg.update(tomllib.load(f))
     cfg["data_dir"] = os.path.expanduser(cfg["data_dir"])
+    # today's plan from the sahaja skill (passed by the caller, e.g. Kīrti's net-run): a day's new people are at most
+    # its planned volume, so a quiet day really is quiet; hellos to who accepted aren't capped by it
+    for site in ("linkedin", "x"):
+        cap = os.environ.get(f"NET_TODAY_CAP_{site.upper()}")
+        if cap is not None and cap.strip().isdigit():
+            cfg[f"{site}_per_day"] = min(int(cfg[f"{site}_per_day"]), int(cap))
+            cfg[f"{site}_per_run"] = min(int(cfg[f"{site}_per_run"]), int(cfg[f"{site}_per_day"]))
     return cfg
 
 

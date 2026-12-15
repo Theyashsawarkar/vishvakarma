@@ -67,3 +67,16 @@ class Fit(unittest.TestCase):
     def test_no_real_difference_moves_nothing(self):
         st = learn.fit(self.outcomes(120, 1.0, seed=3), today="2026-12-15")["linkedin"]
         self.assertEqual(set(st["odds"]["frame"].values()), {0.5})
+
+
+class Bounds(unittest.TestCase):
+    def test_odds_always_sum_to_one_inside_the_bounds(self):
+        for n in (2, 5, 6, 14, 25):
+            p = learn._bounded({str(i): (0.97 if i == 0 else 0.001) for i in range(n)})
+            self.assertAlmostEqual(sum(p.values()), 1.0, places=6)
+            self.assertLessEqual(max(p.values()), max(learn.CAP, 1 / n) + 1e-9)
+
+    def test_unseen_options_get_no_bonus(self):
+        state = {"linkedin": {"posts": 100, "odds": {"frame": {"share": 0.25, "how-we": 0.25}}}}
+        p = learn.odds("frame", ["share", "how-we", "villain", "contrarian"], state)
+        self.assertAlmostEqual(p["villain"], p["share"], places=6)

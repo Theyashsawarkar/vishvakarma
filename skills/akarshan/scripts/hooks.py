@@ -128,15 +128,16 @@ def _texts(spec):
     """(where, text) for everything a reader sees before the story: titles, hooks, covers."""
     out = [(f"titles.{k}", v) for k, v in (spec.get("titles") or {}).items() if isinstance(v, str)]
     for name, c in covers(spec).items():
-        for k in ("number", "says", "headline", "chip", "note"):
+        for k in ("mark", "number", "says", "headline", "chip", "note"):
             if c.get(k):
                 out.append((f"cover.{name}.{k}", str(c[k])))
         for lab in c.get("labels") or []:
             out.append((f"cover.{name}.labels", str(lab)))
-        v = c.get("visual") or {}
-        for k in ("left", "right", "setup", "punch", "title"):
-            if isinstance(v.get(k), str):
-                out.append((f"cover.{name}.visual.{k}", v[k]))
+        v = c.get("visual") if isinstance(c.get("visual"), dict) else {}
+        for k in ("left", "right", "left_tag", "right_tag", "setup", "punch", "title", "note", "ok_label", "bad_label",
+                  "total", "total_label", "stamp"):
+            if isinstance(v.get(k), (str, int, float)) and str(v.get(k)).strip():
+                out.append((f"cover.{name}.visual.{k}", str(v[k])))
         for item in v.get("items") or []:
             if isinstance(item, dict):
                 out += [(f"cover.{name}.visual.items", str(item.get(k))) for k in ("label", "text") if item.get(k)]
@@ -147,9 +148,39 @@ def _texts(spec):
 
 def covers(spec):
     """Each platform's cover: the shared `cover`, with that platform's own keys over it."""
-    base = spec.get("cover") or {}
-    own = spec.get("platforms") or {}
-    return {p: {**base, **(own.get(p) or {})} for p in PLATFORMS}
+    base = spec.get("cover") if isinstance(spec.get("cover"), dict) else {}
+    own = spec.get("platforms") if isinstance(spec.get("platforms"), dict) else {}
+    return {p: {**base, **(own.get(p) if isinstance(own.get(p), dict) else {})} for p in PLATFORMS}
+
+
+def _num(v):
+    """A chart value as a number (the renderer reads numeric strings too), or None when it isn't one."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return v
+    try:
+        return float(str(v).strip())
+    except ValueError:
+        return None
+
+
+def scale_numbers(spec):
+    """(where, number or None) for the numbers that set a chart's shape (bar lengths, a count and how many of
+    it are lit, an artefact's positions): not printed, but a chart drawn from a made-up number misleads all the
+    same. None marks a value that isn't a number."""
+    out = []
+    for name, c in covers(spec).items():
+        v = c.get("visual") if isinstance(c.get("visual"), dict) else {}
+        for item in v.get("items") or []:
+            if isinstance(item, dict) and "value" in item:
+                out.append((f"cover.{name}.visual.items.value", _num(item["value"])))
+        for k in ("n", "ok_until", "end", "break_at"):
+            if k in v:
+                out.append((f"cover.{name}.visual.{k}", _num(v[k])))
+        if isinstance(v.get("hot"), list) and v["hot"]:
+            out.append((f"cover.{name}.visual.hot (how many are lit)", len(v["hot"])))
+    return out
 
 
 def check(spec, facts):
@@ -198,6 +229,16 @@ def check(spec, facts):
                        "faster; 8 → 40 min is 5x slower); say '% less …' or 'Nx', or set \"metric\": \"rate\" if a rate changed")
         if re.search(r"\d+(?:\.\d+)?\s*[x×]\s*cheaper", text):
             err.append(f"{where}: 'x cheaper' is ambiguous; say '% less' or 'a quarter of the cost'")
+    for name, c in covers(spec).items():
+        v = c.get("visual") if isinstance(c.get("visual"), dict) else {}
+        n = _num(v.get("n"))
+        if isinstance(v.get("hot"), list) and n is not None and any(_num(x) is None or not 0 <= _num(x) < n for x in v["hot"]):
+            err.append(f"cover.{name}.visual.hot: positions must be 0 to n-1")
+    for where, n in scale_numbers(spec):
+        if n is None:
+            err.append(f"{where}: must be a number")
+        elif norm(f"{n:g}") not in have and norm(f"{n:g}") not in proven and norm(f"{n:g}") not in ("0", "1", "100"):
+            err.append(f"{where}: {n:g} isn't in the facts or what they prove (a chart's shape must be the story's own)")
     # covers
     for name, c in covers(spec).items():
         mood = c.get("mood")

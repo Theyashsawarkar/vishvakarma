@@ -59,3 +59,18 @@ class Never(unittest.TestCase):
         self.assertIn("privacy", [r for r, _ in guard.check("At Made-up Corp we cut CI time", s, "post")])
         self.assertIn("note", rules("Loved your post https://example.org", "note"))
         self.assertIn("note", rules("x" * 301, "note"))
+
+
+class Words(unittest.TestCase):
+    def test_a_ratio_in_words_is_checked(self):
+        self.assertIn("truth", rules("Merges are now ten times faster", "post"))
+
+    def test_n_times_without_a_comparison_isnt_a_ratio(self):
+        self.assertNotIn("truth", rules("I ran the benchmark three times to be sure.", "blog"))
+
+    def test_a_proven_share_equal_to_a_figure_may_lead(self):
+        s = {"facts": [{"id": "f1", "claim": "p99 went from 100 ms to 50 ms", "source": "x"}],
+             "measurements": [{"id": "m1", "what": "p99", "before": [100], "after": [50], "unit": "ms",
+                               "better": "lower", "metric": "time", "fact": "f1"}]}
+        self.assertEqual([r for r, _ in guard.check("~50% less time on every request", s, "cover")], [])
+        self.assertIn("order", [r for r, _ in guard.check("From 100 ms to 50", s, "cover")])

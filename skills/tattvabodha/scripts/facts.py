@@ -36,6 +36,10 @@ def check(story, root=None):
     if story.get("kind") not in KINDS:
         err.append(f"kind must be one of {', '.join(KINDS)}")
     facts = story.get("facts")
+    for k in ("measurements", "counts"):
+        if story.get(k) is not None and not isinstance(story.get(k), list):
+            err.append(f"{k} must be a list")
+            story = {**story, k: []}
     if not isinstance(facts, list) or not facts:
         err.append("facts: at least one, each {id, claim, source}")
         facts = []
@@ -54,9 +58,12 @@ def check(story, root=None):
                     err.append(f"facts[{i}]: source {src!r} is outside the sources")
                 elif not p.exists() and not re.fullmatch(r"[0-9a-f]{7,40}", src):
                     warn.append(f"facts[{i}]: source {src!r} isn't a file in the sources (a commit or a section is fine)")
-        if f.get("id") in ids:
-            err.append(f"facts: id {f.get('id')!r} twice")
-        ids.add(f.get("id"))
+        if not isinstance(f.get("id"), str) or not f["id"].strip():
+            err.append(f"facts[{i}]: its id must be a string")
+            continue
+        if f["id"] in ids:
+            err.append(f"facts: id {f['id']!r} twice")
+        ids.add(f["id"])
     for i, m in enumerate(story.get("measurements") or []):
         where = f"measurements[{i}] ({m.get('what', '?')})" if isinstance(m, dict) else f"measurements[{i}]"
         if not isinstance(m, dict):
@@ -69,7 +76,7 @@ def check(story, root=None):
             err.append(f"{where}: better must be 'lower' or 'higher'")
         if m.get("metric") not in METRICS:
             err.append(f"{where}: metric must be one of {', '.join(METRICS)}")
-        if m.get("fact") not in ids:
+        if not isinstance(m.get("fact"), str) or m.get("fact") not in ids:
             err.append(f"{where}: its fact {m.get('fact')!r} isn't in facts")
         else:
             claim = next(f["claim"] for f in facts if isinstance(f, dict) and f.get("id") == m["fact"])
@@ -80,9 +87,14 @@ def check(story, root=None):
         if not str(m.get("how", "")).strip():
             warn.append(f"{where}: say how it was measured")
     for i, c in enumerate(story.get("counts") or []):
-        if not isinstance(c, dict) or not isinstance(c.get("value"), (int, float)) or c.get("fact") not in ids:
+        if (not isinstance(c, dict) or not isinstance(c.get("value"), (int, float)) or not isinstance(c.get("fact"), str)
+                or c.get("fact") not in ids):
             err.append(f"counts[{i}]: needs {{what, value, fact}} with a fact from facts")
-    s = story.get("strength") or {}
+            continue
+        claim = next(f["claim"] for f in facts if isinstance(f, dict) and f.get("id") == c["fact"])
+        if norm(c["value"]) not in _claim_numbers(claim):
+            err.append(f"counts[{i}] ({c.get('what', '?')}): {c['value']:g} isn't in its fact's claim ({c['fact']})")
+    s = story.get("strength") if isinstance(story.get("strength"), dict) else {}
     for k in ("novelty", "stakes", "proof", "breadth"):
         if not isinstance(s.get(k), int) or not 1 <= s[k] <= 5:
             err.append(f"strength.{k} must be 1-5")
@@ -145,6 +157,7 @@ WORDS = {w: str(i) for i, w in enumerate(["zero", "one", "two", "three", "four",
 
 def _claim_numbers(text):
     """The numbers a claim says, in digits or in words ("three changes" says 3)."""
+    text = str(text)
     out = {norm(n) for n in NUM.findall(text)}
     out |= {d for w, d in WORDS.items() if re.search(rf"\b{w}\b", text, re.I)}
     return out

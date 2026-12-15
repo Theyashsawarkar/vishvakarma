@@ -54,6 +54,8 @@ NEVER = [
     ("authority", r"\b(10x|rockstar|ninja|guru|thought leader)\b", "borrowed or inflated authority"),
 ]
 WRONG_SPEED = re.compile(r"\d+(?:\.\d+)?\s*%\s*(faster|quicker|slower)", re.I)
+TIMES_WORD = re.compile(r"\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)\s+times\s+"
+                        r"(?=(faster|slower|more|less|fewer|as|the|bigger|smaller|cheaper|quicker|higher|lower)\b)", re.I)
 CHEAPER_X = re.compile(r"\d+(?:\.\d+)?\s*[x×]\s*cheaper|\b\w+\s+times\s+(cheaper|less)\b", re.I)
 
 
@@ -67,6 +69,8 @@ def check(text, story, where, private=(), metric_rate=False):
         raise ValueError(f"where must be one of {', '.join(WHERES)}")
     out = []
     allowed = FACTS.allowed_numbers(story)
+    proven = {str(s["share"]) for s in FACTS.shares(story)} | {str(s["share_floor5"]) for s in FACTS.shares(story)} \
+        | {FACTS.norm(s["ratio"]) for s in FACTS.shares(story)}
     figures = FACTS.measured(story)
     counts = {_norm(c.get("value")) for c in story.get("counts") or [] if isinstance(c, dict)}
     head = len(text) if where in UP_FRONT else (len(text) // 4 if where == "blog" else
@@ -83,9 +87,13 @@ def check(text, story, where, private=(), metric_rate=False):
             continue
         if n not in allowed:
             out.append(("truth", f"{m.group()} isn't in the story's facts or what its measurements prove"))
-        elif m.start() < head and n in figures and n not in counts:
+        elif m.start() < head and n in figures and n not in counts and not (re.match(r"\s*(%|x\b|×)", after) and n in proven):
             out.append(("order", f"{m.group()} is an exact before/after figure before the story: lead with the share, "
                                   f"reveal it in the middle"))
+    for m in TIMES_WORD.finditer(text):           # "ten times faster": a ratio in words is a number too
+        n = FACTS.WORDS[m.group(1).lower()]
+        if n not in allowed:
+            out.append(("truth", f"'{m.group()}' isn't what the story's measurements prove"))
     if not metric_rate:
         for m in WRONG_SPEED.finditer(text):
             out.append(("said", f"'{m.group()}' for a time change: say '% less time' or 'Nx faster'"))

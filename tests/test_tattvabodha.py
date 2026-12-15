@@ -64,3 +64,14 @@ class Words(unittest.TestCase):
         s = copy.deepcopy(STORY)
         s["facts"].append({"id": "f9", "claim": "Three changes did it", "source": "x.md"})
         self.assertIn("3", facts.allowed_numbers(s))
+
+
+class Counts(unittest.TestCase):
+    def test_a_count_must_be_in_its_fact(self):
+        s = copy.deepcopy(STORY)
+        s["counts"].append({"what": "users", "value": 50000, "fact": "f1"})   # invented: f1 says no such thing
+        self.assertTrue(any("50000 isn't in its fact" in e for e in facts.check(s)[0]))
+
+    def test_a_malformed_answer_is_an_error_not_a_crash(self):
+        s = dict(STORY, strength=[1], measurements="oops")
+        self.assertTrue(facts.check(s)[0])

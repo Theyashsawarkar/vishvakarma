@@ -133,3 +133,30 @@ class Pages(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Holes(unittest.TestCase):
+    def test_every_rendered_field_and_the_chart_shape_are_checked(self):
+        s = spec(cover__visual={"type": "receipt", "items": [{"label": "a", "text": "b"}], "total": "$9,999 saved",
+                                "stamp": "made up 777"})
+        err, _ = hooks.check(s, FACTS)
+        self.assertTrue(any("9,999" in e for e in err), err)
+        self.assertTrue(any("777" in e for e in err), err)
+        bars = spec(cover__visual={"type": "bars", "items": [{"label": "before", "value": 500}, {"label": "now", "value": 7.9}]})
+        self.assertTrue(any("chart's shape" in e for e in hooks.check(bars, FACTS)[0]))
+
+    def test_a_malformed_cover_is_an_error_not_a_crash(self):
+        err, _ = hooks.check(spec(cover="oops"), FACTS)
+        self.assertTrue(err)
+
+    def test_chart_values_as_text_and_lit_cells_are_checked(self):
+        s = spec(cover__visual={"type": "bars", "items": [{"label": "a", "value": "90"}, {"label": "b", "value": "oops"}]})
+        err, _ = hooks.check(s, FACTS)
+        self.assertTrue(any("90 isn't" in e for e in err) and any("must be a number" in e for e in err), err)
+        c = spec(cover__visual={"type": "count", "n": 40, "hot": list(range(13))})
+        self.assertTrue(any("lit" in e for e in hooks.check(c, FACTS)[0]))
+        honest = spec(cover__visual={"type": "bars", "items": [{"label": "before", "value": 100}, {"label": "now", "value": 20}]})
+        self.assertFalse(any("chart" in e for e in hooks.check(honest, FACTS)[0]))
+
+    def test_the_mark_is_checked_too(self):
+        self.assertIn(("cover.linkedin.mark", "Acme"), hooks._texts(spec(cover__mark="Acme")))

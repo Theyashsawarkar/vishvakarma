@@ -169,3 +169,23 @@ class Cli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TodaysCap(unittest.TestCase):
+    def test_todays_cap_from_sahaja_limits_the_day(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("net_cap", SCRIPT)
+        net = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(net)
+        old = {k: os.environ.get(k) for k in ("NET_TODAY_CAP_LINKEDIN", "NET_TODAY_CAP_X")}
+        try:
+            os.environ["NET_TODAY_CAP_LINKEDIN"], os.environ["NET_TODAY_CAP_X"] = "0", "6"
+            cfg = net.config("/nonexistent.toml")
+            self.assertEqual((cfg["linkedin_per_day"], cfg["linkedin_per_run"], cfg["x_per_day"]), (0, 0, 6))
+            self.assertGreater(cfg["hellos_per_day"], 0)                     # hellos still go on a quiet day
+        finally:
+            for k, v in old.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
