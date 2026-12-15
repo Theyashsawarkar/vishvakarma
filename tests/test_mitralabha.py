@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCRIPT = os.path.join(ROOT, "skills", "network", "scripts", "net.py")
+SCRIPT = os.path.join(ROOT, "skills", "mitralabha", "scripts", "net.py")
 sys.path.insert(0, os.path.dirname(SCRIPT))
 
 import net  # noqa: E402

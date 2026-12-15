@@ -1,9 +1,20 @@
 ---
-name: post-about-tool
+name: prakashana
 description: Write and publish a social post (LinkedIn, X) about a tool, project or anything else with something to show, with its image attached, through the user's own browser with sutradhar. Use whenever the user asks to post, announce, share or write about a tool or project on LinkedIn or X. Covers getting the facts, finding or taking the image (never from the user's real data or desktop), checking lengths and the "see more" fold with scripts/check.py, and composing, attaching and publishing on each site.
 ---
 
-# Posting about a tool
+# prakāśana (प्रकाशन): publishing
+
+How to put a post on LinkedIn and X through the user's own browser (sutradhar), one recipe for every
+agent. (It was `post-about-tool`.) A story from the user's work goes to Kīrti, which writes and schedules
+it with the stage skills; this skill is for posting anything else, and it is Kīrti's recipe too.
+
+- **The text:** `sukti` (each platform its own) and `kathashilpa` for a blog post first.
+- **The titles and the picture:** `akarshan`. Use 4:5 for LinkedIn and X.
+- **The gate:** `maryada`'s guard over every word before it goes out.
+- **When:** `sahaja`'s `pace.py post-time` gives a time inside the good window that differs from yesterday's.
+  Never post on the same minute every day.
+
 
 **A story from the user's work** (not one of their public tools: a measured
 result at their job, a fix with a story) isn't posted from here: hand it to

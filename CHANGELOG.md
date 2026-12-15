@@ -2,6 +2,14 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.17.0 -- 2026-12-15
+
+- **network is now mitralabha** (mitralābha, "the winning of friends", the first book of the Hitopadeśa).
+  - **Pacing (sahaja):** the day's number varies inside the limits, a quiet day means no run, each page is read before acting, and the gaps between actions follow human rhythms.
+  - **Notes (vagmita's evidence):** ≤ 300 characters, one rare specific shared thing, no pitch or link, at most one direct question, moderately weak ties first. Each note goes through maryada's guard before it's sent.
+  - **Unchanged:** its config is still `network.toml` and its ledger the same.
+- **post-about-tool is now prakashana** (prakāśana, "publishing"): one publishing recipe for every agent, using sukti for the text, akarshan for the titles and 4:5 pictures, maryada's guard, and sahaja's posting times.
+
 ## v0.16.0 -- 2026-12-15
 
 - **anvikshiki** (ānvīkṣikī, "the science of inquiry"): a writing system that improves itself honestly, slowly enough not to learn noise.

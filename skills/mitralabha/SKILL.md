@@ -1,9 +1,32 @@
 ---
-name: network
+name: mitralabha
 description: Grow the user's professional network on LinkedIn and X in their own browser (Claude in Chrome) - say a short personal hello to everyone who accepted, find startup founders and CTOs, tech recruiters, engineers and engineering managers, and active developers in the user's stack, send LinkedIn connection requests (with a short, specific note for the best few) and follow people on X, at a person's pace and within safe daily and weekly limits. Keeps a ledger of everyone ever requested, followed or skipped, so no one is contacted twice, and writes a report per run with X posts worth replying to. Use when the user asks to grow or expand their network, find people to connect with, send connection requests, network for jobs, follow people on X, find founders, recruiters or engineers to reach, check who accepted, or see who was already contacted.
 ---
 
-# Network on LinkedIn and X
+# mitralābha (मित्रलाभ): the winning of friends
+
+*Mitralābha*, "the winning of friends", is the first book of the Hitopadeśa.
+This skill grows the user's network on LinkedIn and X. (It was the `network`
+skill; its config is still `network.toml`, its ledger still in the data folder.)
+
+## Act like the person (sahaja), write like the person (vāgmitā), never past the rules (maryādā)
+
+- **Pace (sahaja):**
+  - Do the day's number that `sahaja`'s `pace.py day-plan` gives (it varies
+    day to day inside the limits; a quiet day means no run).
+  - Read each page before acting: scroll, look at the profile.
+  - Leave its gaps between actions with a wait step, never a fixed rhythm.
+- **Notes and hellos (vāgmitā's evidence):**
+  - ≤ 300 characters.
+  - One rare, specific shared thing: their post, their repo, a niche tool.
+    Never "impressive profile".
+  - No pitch, no link.
+  - At most one direct, small question in their field.
+  - Each written for that person; never the same note twice.
+  - Prefer moderately weak ties: one hop out, sharing a real technical
+    interest. A randomised study of 20M LinkedIn users found these help most.
+- **Check every note** with `maryada`'s guard (`--where note`) before sending.
+
 
 Find the people who can get the user hired at a better place, or whom they'd want to work with:
 founders and CTOs of startups (hiring now, **or** building a strong product, or doing real work
