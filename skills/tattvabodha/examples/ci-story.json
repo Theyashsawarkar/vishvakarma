@@ -1,0 +1,20 @@
+{
+  "kind": "speed",
+  "about": "One line in a Vitest setup made a MongoDB test database per file; fixing it and running jobs side by side cut merge-to-live time",
+  "audience": ["backend engineers", "engineering managers"],
+  "facts": [
+    {"id": "f1", "claim": "Merge to live on development took 39–42 min before and 7.9 min after", "source": "ci-before-vs-now.txt"},
+    {"id": "f2", "claim": "2 of the last 4 development runs failed at random before; 0 after", "source": "ci-analysis.txt"},
+    {"id": "f3", "claim": "The setup named each test database by VITEST_WORKER_ID, new for every file: about 236 databases, never dropped", "source": "ci-analysis.txt"},
+    {"id": "f4", "claim": "A server cost $96 a month before and about $22 after", "source": "bill.txt"}
+  ],
+  "measurements": [
+    {"id": "m1", "what": "merge to live", "before": [39, 42], "after": [7.9], "unit": "min", "better": "lower", "metric": "time", "fact": "f1", "how": "real merges, 9 vs 10 Dec"},
+    {"id": "m2", "what": "server bill", "before": [96], "after": [22], "unit": "$/month", "better": "lower", "metric": "cost", "fact": "f4", "how": "the AWS bill"}
+  ],
+  "counts": [{"what": "test databases per run", "value": 236, "fact": "f3"}],
+  "hook_assets": {"villain": "one line in the test setup", "twist": "the tests weren't slow; their database was", "lesson": "name test databases by worker slot"},
+  "strength": {"novelty": 4, "stakes": 4, "proof": 5, "breadth": 3},
+  "guesses": [],
+  "private": []
+}

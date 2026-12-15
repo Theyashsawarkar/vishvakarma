@@ -2,6 +2,17 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.14.0 -- 2026-12-15
+
+- **tattvabodha** (tattvabodha, "knowing what is true"), a new skill: a story's facts before anyone writes a word of it.
+  - **What it records:**
+    - every claim with its source
+    - every measured before → after as structured numbers (with its unit, which way is better and how it was measured)
+    - the counts worth telling, the hook assets
+    - the story's strength (rated before writing, so the learning loop can tell a strong story from a strong headline)
+    - guesses and private names
+  - **scripts/facts.py:** `check` (sources, schema, each measurement's numbers in its fact) · `shares` (what the measurements prove, read modestly and said the right way: "~80% less time", "4.9x faster", never "80% faster") · `allowed` (every number later stages may print).
+
 ## v0.13.1 -- 2026-12-15
 
 - **akarshan:**
