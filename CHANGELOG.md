@@ -2,6 +2,14 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.13.1 -- 2026-12-15
+
+- **akarshan:**
+  - Only a before → after's own figures count as "exact figures up front": a version (demo 0.2) or a count (236 databases) is fine.
+  - `CHROMIUM` may be a command with arguments.
+  - A cover can show the tool's logo (`"logo"`), embedded as an image, never inlined.
+  - `% slower` for a time change is refused like `% faster`.
+
 ## v0.13.0 -- 2026-12-15
 
 - **akarshan** (ākarṣaṇa, "attraction"), a new skill: titles, hook lines and covers that make a developer stop scrolling, for every place one story goes, each tuned to its platform.

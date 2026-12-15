@@ -97,6 +97,7 @@ cover styles and sizes.
   },
   "cover": {                             // shared by every platform…
     "mark": "work · CI",                 // the tool or area, top left
+    "logo": "assets/logo.svg",           // optional: its logo (an image file), beside the mark
     "mood": "green",                     // red yellow green peach blue
     "number": "~80%",                    // the hero, ≤ 7 characters
     "says": "less waiting on every merge",

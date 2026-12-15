@@ -10,11 +10,13 @@ FACTS is a text file, one fact per line, each with its measured numbers ("Merge 
 SPEC is the JSON this skill's SKILL.md describes. Standard library only.
 """
 import argparse
+import base64
 import html
 import json
 import math
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -101,6 +103,15 @@ def literal(facts):
     return {norm(n) for n in NUM.findall(facts)}
 
 
+ARROW = re.compile(r"->|→|=>|⇒|\bto\b\s*~?\d")
+
+
+def measured(facts):
+    """The figures of a before -> after (a fact line with an arrow): what titles and covers say as a share, not as
+    the figure itself. A version (demo 0.2) or a count (236 databases) is on no such line."""
+    return {norm(n) for line in facts.splitlines() if ARROW.search(line) for n in NUM.findall(line)}
+
+
 # ───────────────────────── checking ─────────────────────────
 
 def _words(s):
@@ -164,7 +175,7 @@ def check(spec, facts):
     if heat == 3 and kind in ("security", "money"):
         err.append(f"heat 3 (a joke) on a {kind} story: trust is the point, keep it at 2 or less")
     # numbers: what the reader sees first may show shares and ratios the facts prove; exact figures wait for the story
-    have, proven = literal(facts), derived(facts)
+    have, proven, pairs = literal(facts), derived(facts), measured(facts)
     counts = {norm(str(c)) for c in spec.get("counts") or []}
     seen = set()
     for where, text in _texts(spec):
@@ -179,7 +190,7 @@ def check(spec, facts):
                     err.append(f"{where}: {m.group()}{after[:1].strip() or '%'} isn't proven by the facts (hooks.py derive)")
             elif n not in have and n not in proven:
                 err.append(f"{where}: {m.group()} isn't in the facts")
-            elif n not in counts and not re.match(r"\s*(?:st|nd|rd|th)\b", after):
+            elif n in pairs and n not in counts and not re.match(r"\s*(?:st|nd|rd|th)\b", after):
                 warn.append(f"{where}: shows {m.group()}, an exact figure, before the story; lead with the share "
                             "(the exact before → after goes in the middle of the post), or list it in \"counts\" if it's the hook itself")
         if re.search(r"\d+\s*%\s*(?:faster|quicker|slower)", text) and spec.get("metric", "time") == "time":
@@ -224,6 +235,16 @@ def check(spec, facts):
 
 def _e(s):
     return html.escape(str(s or ""))
+
+
+def _logo(path):
+    """The tool's logo as an <img> (an SVG inlined could run its own script), else a square in the mood colour."""
+    p = Path(str(path or ""))
+    kinds = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+    if path and p.is_file() and p.suffix.lower() in kinds and p.stat().st_size < 2_000_000:
+        data = base64.b64encode(p.read_bytes()).decode()
+        return f'<img alt="" src="data:{kinds[p.suffix.lower()]};base64,{data}">'
+    return "<i></i>"
 
 
 def _font_face():
@@ -311,6 +332,7 @@ body{font-family:"Inter",system-ui,sans-serif;color:#f1f2f4;-webkit-font-smoothi
 .og .col.pic{display:none}
 .mark{display:flex;align-items:center;gap:.45em;font:650 calc(var(--k)*MARKpx) Inter;color:#d6d7db}
 .mark i{width:1.25em;height:1.25em;border-radius:.38em;background:ACC33;border:3px solid ACC88;display:inline-block}
+.mark img{width:1.25em;height:1.25em;border-radius:.3em;object-fit:contain}
 .hero{font:850 calc(var(--k)*HEROpx)/.92 Inter;letter-spacing:-.04em;color:ACC;white-space:nowrap}
 .says{font:700 calc(var(--k)*SAYSpx)/1.12 Inter;color:#eef0f3;margin-top:-.2em}
 .head{font:800 calc(var(--k)*HEADpx)/1.05 Inter;letter-spacing:-.025em;color:#fff;text-wrap:balance}
@@ -391,7 +413,7 @@ def page(spec, platform):
                    ("HERO", str(z["hero"])), ("SAYS", str(z["says"])), ("HEAD", str(z["head"])), ("CHIP", str(z["chip"])),
                    ("LABEL", str(z["label"]))):
         css = css.replace(k, val)
-    mark = f'<div class="mark"><i></i>{_e(c.get("mark", ""))}</div>' if c.get("mark") else ""
+    mark = f'<div class="mark">{_logo(c.get("logo"))}{_e(c.get("mark", ""))}</div>' if c.get("mark") else ""
     hero = f'<div class="hero">{_e(c.get("number"))}</div>' if c.get("number") else ""
     says = f'<div class="says">{_e(c.get("says"))}</div>' if c.get("says") else ""
     head = f'<div class="head">{_e(c.get("headline"))}</div>'
@@ -406,9 +428,12 @@ def page(spec, platform):
 
 
 def chromium():
-    for name in (os.environ.get("CHROMIUM"), "chromium", "chromium-browser", "google-chrome-stable", "google-chrome", "chrome"):
-        if name and shutil.which(name):
-            return shutil.which(name)
+    """The browser command, as a list: $CHROMIUM (a path or a command with arguments) or the first one installed."""
+    if os.environ.get("CHROMIUM"):
+        return shlex.split(os.environ["CHROMIUM"])
+    for name in ("chromium", "chromium-browser", "google-chrome-stable", "google-chrome", "chrome"):
+        if shutil.which(name):
+            return [shutil.which(name)]
     return None
 
 
@@ -425,7 +450,7 @@ def render(spec, out, platforms=None):
         page_path.write_text(page(spec, p))
         png = out / f"{p}.png"
         with tempfile.TemporaryDirectory() as prof:
-            subprocess.run([exe, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={prof}",
+            subprocess.run([*exe, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={prof}",
                             "--virtual-time-budget=3000", f"--window-size={w},{h}", f"--screenshot={png}",
                             page_path.as_uri()], check=True, capture_output=True, timeout=120)
         made.append(png)

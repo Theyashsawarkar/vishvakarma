@@ -64,8 +64,10 @@ class Check(unittest.TestCase):
         s = spec(cover__says="from 39 min to 7.9 min")
         _, warn = self.errors(s)
         self.assertTrue(any("exact figure" in w for w in warn), warn)
-        _, warn = self.errors(spec(cover__says="236 databases, never dropped", counts=["236"]))
+        _, warn = self.errors(spec(cover__says="236 databases, never dropped"))   # a count, not a before -> after
         self.assertFalse(any("236" in w and "exact" in w for w in warn), warn)
+        _, warn = self.errors(spec(cover__says="was 39 min", counts=["39"]))       # or listed as the hook
+        self.assertFalse(any("exact" in w for w in warn), warn)
 
     def test_a_number_not_in_the_facts_is_an_error(self):
         err, _ = self.errors(spec(cover__chip="fixed in 3 days"))
@@ -102,6 +104,16 @@ class Pages(unittest.TestCase):
         og = hooks.page(SPEC, "og")
         self.assertIn('class="og"', og)
         self.assertNotIn('class="chip"', og)                    # a link preview: the number and the headline
+
+    def test_a_logo_is_an_image_never_inlined(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            svg = os.path.join(d, "logo.svg")
+            with open(svg, "w") as f:
+                f.write('<svg xmlns="http://www.w3.org/2000/svg"><script>x()</script></svg>')
+            page = hooks.page(spec(cover__logo=svg), "x")
+        self.assertIn('src="data:image/svg+xml;base64,', page)
+        self.assertNotIn("x()", page)
 
     def test_bars_show_their_text_never_their_values(self):
         page = hooks.page(SPEC, "linkedin")
