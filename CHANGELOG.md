@@ -2,6 +2,20 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.15.0 -- 2026-12-15
+
+Five new skills, so a story about real work is written in stages, each by the skill that knows that craft, checked against one set of facts and one set of rules:
+
+- **maryada** (maryādā, "the boundary"): the rules no skill, optimiser or agent may change.
+  - **The rules:** truth (every number from the facts); the share up front with the exact figures in the middle; time cuts said right; privacy; the never-list of manipulative tactics (invented numbers, fake scarcity, fake proof, engagement bait, gated giveaways, humblebrags, borrowed authority, flattery, clickbait, outrage).
+  - **scripts/guard.py** checks any text against a story's facts; learning loops may never edit it.
+- **vagmita** (vāgmitā, "eloquence"): the evidence on persuasion and sales tactics for an engineer's content and networking, graded.
+  - **What it covers:** stories plus exact numbers, closing the curiosity gap early, plain results not humblebrags, ungated reciprocity, one answerable question, a rare shared interest, asking directly, short notes, moderately weak ties, sounding like a person and not a template.
+  - **The register:** every source in references/evidence.md.
+- **sahaja** (sahaja, "natural, unforced"): automated activity that looks and feels like the person. Post times vary daily inside the good window; networking volume varies (normal, lighter, quiet days, lighter weekends); gaps between actions are bursty like human activity. scripts/pace.py plans them, seeded by date.
+- **kathashilpa** (kathāśilpa, "the craft of the story"): the blog post in the author's voice. It opens inside the problem with the result's share, tells the hunt with an honest dead end, reveals the exact figures in the middle with how they were measured, and gives the reusable thing away. scripts/blog.py checks it.
+- **sukti** (sūkti, "the well-said line"): the LinkedIn and X posts, each for its platform. The hook goes before the fold, results are stated plainly, there's at most one real question, the link is included, and it never uses the same template twice. scripts/posts.py checks them, including variety against recent posts.
+
 ## v0.14.0 -- 2026-12-15
 
 - **tattvabodha** (tattvabodha, "knowing what is true"), a new skill: a story's facts before anyone writes a word of it.
