@@ -73,7 +73,7 @@ def check(story, root=None):
             err.append(f"{where}: its fact {m.get('fact')!r} isn't in facts")
         else:
             claim = next(f["claim"] for f in facts if isinstance(f, dict) and f.get("id") == m["fact"])
-            said = {norm(n) for n in NUM.findall(claim)}
+            said = _claim_numbers(claim)
             for v in [*m["before"], *m["after"]]:
                 if norm(v) not in said:
                     err.append(f"{where}: {v:g} isn't in its fact's claim ({m['fact']})")
@@ -138,12 +138,25 @@ def shares(story):
     return out
 
 
+WORDS = {w: str(i) for i, w in enumerate(["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+                                           "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+                                           "seventeen", "eighteen", "nineteen", "twenty"])}
+
+
+def _claim_numbers(text):
+    """The numbers a claim says, in digits or in words ("three changes" says 3)."""
+    out = {norm(n) for n in NUM.findall(text)}
+    out |= {d for w, d in WORDS.items() if re.search(rf"\b{w}\b", text, re.I)}
+    return out
+
+
 def allowed_numbers(story):
-    """Every number a later stage may print: the facts' own numbers, the counts, and what the measurements prove."""
+    """Every number a later stage may print: the facts' own numbers (digits or words), the counts, and what the
+    measurements prove."""
     out = set()
     for f in story.get("facts") or []:
         if isinstance(f, dict):
-            out |= {norm(n) for n in NUM.findall(str(f.get("claim", "")))}
+            out |= _claim_numbers(str(f.get("claim", "")))
     for c in story.get("counts") or []:
         if isinstance(c, dict) and isinstance(c.get("value"), (int, float)):
             out.add(norm(c["value"]))

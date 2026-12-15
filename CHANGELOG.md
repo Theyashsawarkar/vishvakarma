@@ -2,6 +2,12 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.17.1 -- 2026-12-15
+
+- **tattvabodha**:
+  - A fact's numbers in words count ("three changes" allows 3).
+  - Measurements are results only (time, cost, speed, errors, reach, output size), not settings or specs that changed (an instance from 8 GB to 4 GB): those are plain facts, free to say anywhere.
+
 ## v0.17.0 -- 2026-12-15
 
 - **network is now mitralabha** (mitralābha, "the winning of friends", the first book of the Hitopadeśa).

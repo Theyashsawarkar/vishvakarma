@@ -41,6 +41,12 @@ has to guess.
   - `metric` says what was measured: "time" (a duration), "rate" (fps, req/s), "cost", "size", "count" or "share".
   - `how` says how it was measured. Only measured numbers belong here;
     estimates and targets go in facts as "planned"/"estimated" or nowhere.
+  - **Results only, not settings.** A measurement is an outcome that was
+    measured: time, cost, speed, errors, reach, size of an output. A setting
+    or spec that was *changed* is not one: an instance going from 8 GB to
+    4 GB, a timeout from 30 s to 10 s, a pool of 5 workers. Those are facts,
+    and their numbers may be said anywhere; only results are told as a share
+    up front and revealed in the middle.
 - **counts:** a number that is a story by itself (236 databases, 40 games),
   not a before → after.
 - **strength:** rate 1–5 *before* anything is written (this is how the

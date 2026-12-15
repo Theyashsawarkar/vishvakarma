@@ -57,3 +57,10 @@ class Shares(unittest.TestCase):
             self.assertIn(n, allowed)
         self.assertNotIn("81", allowed)
         self.assertEqual(facts.measured(STORY), {"39", "42", "7.9", "96", "22"})
+
+
+class Words(unittest.TestCase):
+    def test_number_words_in_a_fact_count(self):
+        s = copy.deepcopy(STORY)
+        s["facts"].append({"id": "f9", "claim": "Three changes did it", "source": "x.md"})
+        self.assertIn("3", facts.allowed_numbers(s))
