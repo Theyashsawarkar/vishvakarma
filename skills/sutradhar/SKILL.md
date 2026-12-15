@@ -119,9 +119,13 @@ name: don't put your name in `why` either, just the request.
 - You work in the **sutra** tab group, in the background: never bring a tab to
   the front (`tab_focus`) unless the user asks to watch. They can open the
   group, or press "Watch it work" in the panel, to see you.
-- Close tabs you no longer need with `tab_close`; the last one is parked on
-  sutradhar's idle page (so the group stays) and reused by `tab_open` /
-  `navigate`. Leave the user's tabs alone.
+- Use as few tabs as the task needs: one, `navigate`d from page to page,
+  unless you really need two side by side. Finish what you start in a tab
+  (post or discard a draft, close a dialog) and close each tab with
+  `tab_close` the moment you're done with it. When your session ends every tab
+  you opened is closed for you, and after an hour without a call your tabs are
+  closed too (your next call opens a fresh one). A tab the user lent you
+  (`tab_attach`) is handed back, never closed. Leave the user's tabs alone.
 
 ## Pages that fight back
 

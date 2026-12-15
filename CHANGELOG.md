@@ -2,6 +2,10 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.12.1 -- 2026-12-15
+
+- **sutradhar**: agents use as few tabs as the task needs, finish what they start in one, and close each when done; the skill says sutradhar now closes a session's tabs when it ends or sits an hour idle (a lent tab is handed back), and no longer parks the last tab on an idle page.
+
 ## v0.12.0 -- 2026-12-10
 
 - **network**: every run first says hello to who accepted: `net.py match connections.json` marks the ledger's people found among your newest connections as accepted, `net.py status` lists them in `to_greet` (within `hellos_per_day`, default 10), and after each short, personal LinkedIn message `net.py hello --profile … --message …` logs it once (it refuses links, job/referral/resume asks, placeholders and a second hello). The report lists the hellos.
