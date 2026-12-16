@@ -9,3 +9,30 @@ logo = "assets/logo.svg"
 shloka = "विश्वतश्चक्षुरुत विश्वतोमुखो विश्वतोबाहुरुत विश्वतस्पात् ।\nसं बाहुभ्यां धमति सं पतत्रैर्द्यावाभूमी जनयन्देव एकः ॥"
 shloka_meaning = "Eyes, faces, arms and feet on every side: the one maker forges heaven and earth with his hands."
 shloka_source = "Ṛgveda 10.81.3"
+
+# a page of its own in the dock: every skill
+
+# the home page (scripts/build-site.py): the pitch and three ideas
+lead = "Every skill, in every AI agent."
+more = "You use more than one AI agent, and each keeps its own skills, MCP servers and instructions. vishvakarma keeps one set and gives it to all of them: Claude Code on every account, Codex, opencode and Gemini CLI, in every session."
+
+[[ideas]]
+title = "One set, every agent"
+text = "Claude Code, Codex, opencode and Gemini CLI."
+icon = "layers"
+
+[[ideas]]
+title = "Teach one, teach all"
+text = "A skill you add reaches every agent."
+icon = "agent"
+
+[[ideas]]
+title = "Tools too"
+text = "Add an MCP tool once; every agent can use it."
+icon = "plug"
+
+[[tabs]]
+label = "Skills"
+href = "skills/index.html"
+icon = "layers"
+key = "skills"
