@@ -68,7 +68,7 @@ dependencies.
    its tools: each loads them the way it always does, however it's
    started ([ADR 2](docs/adr/0002-one-store-synced-into-each-agent.md)).
 3. **Only its own.** It records what it added and never changes anything
-   else ([ADR 4](docs/adr/0004-change-only-what-vishvakarma-added.md)).
+   else ([ADR 4](docs/adr/0004-change-only-what-kaushal-added.md)).
 4. **Always current.** It syncs at every login and whenever vishvakarma is
    installed or updated, so a new agent, account or tool is covered without
    asking
