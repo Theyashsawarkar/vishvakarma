@@ -36,3 +36,38 @@ label = "Skills"
 href = "skills/index.html"
 icon = "layers"
 key = "skills"
+
+# the tour on the home page (made by ~/dotfiles/tour: make.sh vishvakarma /home/yash/.cache/vayu-tours/wt-pub/vishvakarma); times in seconds
+[tour]
+len = 41
+label = "A 41 second tour of vishvakarma: every skill, in one list, the tools agents get, every agent on the machine, one sync gives them all of it"
+
+[[tour.chapters]]
+t = 0
+name = "vishvakarma"
+keys = []
+
+[[tour.chapters]]
+t = 5.0
+name = "Every skill, in one list"
+keys = ["j", "k"]
+
+[[tour.chapters]]
+t = 14.6
+name = "The tools agents get"
+keys = ["L"]
+
+[[tour.chapters]]
+t = 22.3
+name = "Every agent on the machine"
+keys = ["L"]
+
+[[tour.chapters]]
+t = 30.7
+name = "One sync gives them all of it"
+keys = ["Space", "r", "s"]
+
+[[tour.chapters]]
+t = 36.7
+name = "Install"
+keys = []
