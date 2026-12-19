@@ -24,6 +24,11 @@ Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init_
 - **New skills**: `shilpa` (design: lanes, plugins, gates, the house rules in full), `vega` (31 speed practices,
   measure first, with a code scanner), `vidhi` (six legal risks before launch, with a scanner and sources) and
   `kirti` (handing wins to Kīrti).
+- **shilpa's ten interaction rules**, checked at gate 4 on every screen: the main button in the same spot, labels
+  above inputs, errors that explain the fix, scroll position kept, progress shown, unmistakable selected states,
+  destructive actions apart, empty states that teach, disabled buttons that say why, readable line length.
+- **agni-pariksha** is the door for every review: each lens hands its agent the specialist tools, and a smaller
+  review is routed to the one right tool.
 
 ## v0.18.1 -- 2026-12-15
 

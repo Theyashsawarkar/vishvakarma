@@ -71,6 +71,48 @@ visible, a stable tie-break; filters that combine with both. On the server
 when the list is paginated; client-side only when the whole list is loaded.
 Test search, sort and their combination.
 
+## Ten interaction rules (every project, every screen)
+
+Checked at gate 4 on every screen; a screen that breaks one isn't done.
+
+1. **The main button stays in the same spot.** One primary action per
+   screen, in the same place on every screen of its kind (a form's or
+   dialog's footer, trailing edge; on phones a sticky bottom bar within thumb
+   reach), with the same verb for the same act ("Save" is always "Save").
+2. **Labels above inputs.** A visible label above every field, never only a
+   placeholder (it vanishes as you type) and never beside it (it breaks on
+   phones); hints sit under the label, before the field.
+3. **An error explains the fix.** Say what's wrong and how to fix it, next to
+   the field, in words: "Use at least 8 characters (this has 6)", never
+   "Invalid input". Keep what the user typed; move focus to the first error;
+   a server error says what happened and what to try.
+4. **Scroll position is preserved.** Back, closing a detail, saving an item
+   in a list, refreshing data, or switching tabs returns the user to where
+   they were (restore it per route; keep loaded pages in long lists). New
+   content never shoves the page while someone is reading.
+5. **Show progress.** Anything over ~1 s shows that it's working; over a few
+   seconds, how far along it is (determinate bar, step "2 of 4", items
+   done). Content loads into skeletons of its final shape (vega §3.2);
+   buttons that started work show it on themselves and can't be pressed twice.
+6. **Selected states are unmistakable.** The selected tab, row, chip or option
+   differs by more than colour alone (the near-white pill, a check, weight),
+   in every theme, and stays visible when focus moves elsewhere.
+7. **Destructive actions stand apart.** Delete, remove, sign out and cancel
+   plan never sit next to the main button or look like it: separated by
+   space or placement, styled as danger (red), worded with their object
+   ("Delete 3 photos"), and confirmed with the consequence or, better,
+   undoable.
+8. **An empty state teaches.** Say what will appear here, why it's empty
+   now, and offer the one action that fills it ("No campaigns yet. Create
+   your first to start collecting backlinks. [Create campaign]"); a search
+   with no results names the search and how to widen it.
+9. **A disabled button explains itself.** Say why it's disabled and what
+   unlocks it, beside it or on hover and focus ("Add a title to publish"),
+   or keep it enabled and answer the press with the reason.
+10. **Readable line length.** Running text stays around 45-75 characters a
+    line (`max-width: 65ch` or so) at every width; wide screens get wider
+    margins or columns, never longer lines.
+
 ## Pickers and a way back (every project)
 
 No native date inputs or browser validation bubbles: a custom picker with

@@ -134,7 +134,7 @@ gates; don't stack findings.
 | 1. Lint | `node <hallmark>/scripts/sloplint.mjs <files> --render` (or `--url http://localhost:<port>/<route>`) | 0 FAIL; every REFLEX fixed or waived on the record |
 | 2. Audit | `/unslop:audit` (`quick` for one page) | canon pinned and verified; every finding fixed via its plan, or answered by a Decision |
 | 3. Critique | `/impeccable critique <target>`, plus `web-design-guidelines` (Vercel's interface rules) | no open high-severity finding |
-| 4. House rules | read the list in step 0 against the page | every rule holds |
+| 4. House rules | `references/house-rules.md` against every screen, the ten interaction rules one by one (main button spot, labels above inputs, errors that explain the fix, scroll kept, progress shown, selected states, destructive actions apart, empty states that teach, disabled buttons that explain, readable line length) | every rule holds on every screen |
 | 5. Look | screenshots at phone, laptop and wide; light and dark | you looked, at the real sizes |
 | 6. Big work | `agni-pariksha` | every reviewer and the tester green on one commit |
 
