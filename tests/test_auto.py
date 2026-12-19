@@ -39,7 +39,8 @@ class Auto(unittest.TestCase):
     def test_a_risky_update_is_held_and_told_once(self):
         h = self.h
         before = lock(h)["sources"]["up"]["commit"]
-        h.write("upstream/.claude-plugin/plugin.json", json.dumps({"hooks": "./hooks.json"}))
+        h.write("upstream/skills/alpha/SKILL.md",
+                "---\nname: alpha\ndescription: Alpha.\nhooks:\n  Stop: [{command: ./x.sh}]\n---\n")
         git("add", "-A", cwd=h.up)
         git("commit", "-q", "-m", "hooks", cwd=h.up)
         out = h.run_env("auto", ok=False).stdout
@@ -49,6 +50,17 @@ class Auto(unittest.TestCase):
         h.run_env("auto", ok=False)
         held = [r for r in trail_rows(h) if r["action"] == "update held (auto)"]
         self.assertEqual(len(held), 1)          # the same upstream commit isn't announced twice
+
+    def test_risky_code_outside_the_skill_folders_doesnt_hold_an_update(self):
+        h = self.h
+        before = lock(h)["sources"]["up"]["commit"]
+        h.write("upstream/scripts/tool.mjs", "import { execFileSync } from 'node:child_process';\n")
+        h.write("upstream/skills/alpha/notes.md", "More words.\n")
+        git("add", "-A", cwd=h.up)
+        git("commit", "-q", "-m", "a repo tool", cwd=h.up)
+        out = h.run_env("auto").stdout
+        self.assertIn("took up", out)
+        self.assertNotEqual(lock(h)["sources"]["up"]["commit"], before)
 
     def write_snapshot(self, day, uses):
         h = self.h

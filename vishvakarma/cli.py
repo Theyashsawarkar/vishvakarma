@@ -223,7 +223,7 @@ def update_cmd(rest: list[str]) -> int:
         if new == old:
             print(f"{src.name}: up to date ({old[:9]})")
             continue
-        v = st.vet(src.dir, old, new)
+        v = st.vet(src.dir, old, new, src.skills)
         print(f"{src.name}: " + v.report())
         flags: dict[str, int] = {}
         for risk, _, _ in v.flags:

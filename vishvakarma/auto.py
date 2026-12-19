@@ -64,7 +64,7 @@ def updates(dry: bool = False) -> dict:
             continue
         if new == old:
             continue
-        v = st.vet(src.dir, old, new)
+        v = st.vet(src.dir, old, new, src.skills)
         flags: dict[str, int] = {}
         for risk, _, _ in v.flags:
             flags[risk] = flags.get(risk, 0) + 1

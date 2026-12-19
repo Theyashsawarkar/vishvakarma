@@ -2,6 +2,12 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.22.1 -- 2026-12-19
+
+- **Vetting looks where it matters**: only the folders a source gives agents are vetted, so a docs script elsewhere
+  in a repo no longer holds a clean skill update (impeccable's was held for one).
+- **Hooks in a SKILL.md's front matter** (`hooks:`) are flagged; patterns no longer see the diff's `+` marker.
+
 ## v0.22.0 -- 2026-12-19
 
 **On its own** (ADR 14): the stack keeps itself right without being asked.

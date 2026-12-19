@@ -351,7 +351,7 @@ def ensure_sources(stack: Stack, dry: bool) -> tuple[list[str], list[str]]:
 # ------------------------------------------------------------------ vetting an update
 
 RISKS = [
-    ("hooks", re.compile(r"\"hooks\"\s*:|^\s*\[\s*hooks|SessionStart|PreToolUse|PostToolUse|UserPromptSubmit")),
+    ("hooks", re.compile(r"\"hooks\"\s*:|^\s*hooks\s*:|^\s*\[\s*hooks|SessionStart|PreToolUse|PostToolUse|UserPromptSubmit")),
     ("MCP server", re.compile(r"mcpServers|\"mcp\"\s*:")),
     ("install script", re.compile(r"\"(pre|post)?install\"\s*:|\"prepare\"\s*:")),
     ("pipes a download into a shell", re.compile(r"(curl|wget)[^|\n]*\|\s*(ba|z)?sh")),
@@ -382,24 +382,26 @@ class Vetting:
         return "\n".join(lines)
 
 
-def vet(repo_dir: str, old: str, new: str) -> Vetting:
-    """What an update would bring in: changed files, and every added line that looks risky."""
+def vet(repo_dir: str, old: str, new: str, paths: list[str] | None = None) -> Vetting:
+    """What an update would bring in: changed files, and every added line that looks risky. With `paths` (the
+    folders a source gives agents), only those count: code elsewhere in the repo never runs in an agent."""
     rng = f"{old}..{new}" if old else new
-    files = [f for f in git("diff", "--name-only", rng, cwd=repo_dir, check=False).splitlines() if f] if old else \
-        git("ls-tree", "-r", "--name-only", new, cwd=repo_dir, check=False).splitlines()
+    scope = ["--", *[p.strip("/") or "." for p in paths]] if paths and "." not in [p.strip("/") or "." for p in paths] else []
+    files = [f for f in git("diff", "--name-only", rng, *scope, cwd=repo_dir, check=False).splitlines() if f] if old else \
+        git("ls-tree", "-r", "--name-only", new, *scope, cwd=repo_dir, check=False).splitlines()
     flags = []
     for f in files:
         if f.endswith(BINARY_EXT):
             flags.append(("binary file", f, "(binary)"))
-    diff = git("diff", "--unified=0", "--no-color", rng, cwd=repo_dir, check=False) if old else \
-        git("show", "--unified=0", "--no-color", "--format=", new, cwd=repo_dir, check=False)
+    diff = git("diff", "--unified=0", "--no-color", rng, *scope, cwd=repo_dir, check=False) if old else \
+        git("show", "--unified=0", "--no-color", "--format=", new, *scope, cwd=repo_dir, check=False)
     current = ""
     for line in diff.splitlines():
         if line.startswith("+++ b/"):
             current = line[6:]
         elif line.startswith("+") and not line.startswith("+++"):
             for risk, pat in RISKS:
-                if pat.search(line):
+                if pat.search(line[1:]):
                     flags.append((risk, current, line[1:].strip()))
                     break
     return Vetting(old, new, files, flags)

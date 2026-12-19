@@ -989,7 +989,7 @@ class App:
                 if new == old:
                     lines.append((f"✓ {src.name}: up to date ({old[:9]})", "green"))
                     continue
-                v = st.vet(src.dir, old, new)
+                v = st.vet(src.dir, old, new, src.skills)
                 head_, *rest = v.report().splitlines()
                 lines.append((f"→ {src.name}: {head_}", "peach"))
                 lines += [(r, "peach" if "!" in r else "dim") for r in rest]
