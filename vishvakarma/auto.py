@@ -270,9 +270,38 @@ def scout(dry: bool = False, force: bool = False) -> dict:
 
 # ------------------------------------------------------------------ the whole run
 
+def tools(dry: bool = False) -> dict:
+    """Tools a newer version exists for: updated when their `update` needs no root, else the user is told once."""
+    out = {"updated": [], "behind": []}
+    told = _auto_state().get("tools_told", {})
+    for t in st.load().tools:
+        if not t.installed():
+            continue
+        cur, new = t.versions()
+        if not cur or not new or cur == new:
+            continue
+        if t.update and not dry:
+            ok, _ = t._run(t.update, 900)
+            if ok and t.versions()[0] == new:
+                out["updated"].append(f"{t.name} {cur} -> {new}")
+                trail.record("tool updated (auto)", {t.name: [f"{cur} -> {new}"]})
+                continue
+        out["behind"].append(f"{t.name} {cur} (newest {new})")
+        if told.get(t.name) != new and not dry:
+            notify(f"vishvakarma: {t.name} {new} is out", f"You have {cur}. Update: {t.install or t.update or 'see its docs'}")
+            trail.record("tool behind (auto)", {t.name: [f"{cur}, newest {new}"]})
+            told[t.name] = new
+    if not dry:
+        a = _auto_state()
+        a["tools_told"] = told
+        _save_auto_state(a)
+    return out
+
+
 def run(dry: bool = False) -> dict:
     """Updates, listing, then a sync if anything moved, then health. Returns what happened."""
-    result = {"updates": updates(dry), "listing": listing(dry), "projects": projects(dry), "scout": scout(dry)}
+    result = {"updates": updates(dry), "listing": listing(dry), "projects": projects(dry), "scout": scout(dry),
+              "tools": tools(dry)}
     changed = result["updates"]["taken"] or result["listing"]["named"] or result["listing"]["restored"]
     if changed and not dry:
         results, _ = ops.sync(why="sync (auto)")

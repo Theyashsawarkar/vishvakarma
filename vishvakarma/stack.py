@@ -18,7 +18,9 @@ Sections (all optional):
     [hooks.NAME]        event, command, matcher, timeout, status, async (runs in the background), if (a permission
                         rule like "Bash(git *)": the hook only runs when it matches)
     [claude]            settings.json keys to keep set (cleanupPeriodDays, statusLine, ...)
-    [tools.NAME]        check (a command that succeeds when installed), install
+    [tools.NAME]        check (a command that succeeds when installed), install, health (a command that succeeds
+                        when the tool works), current + latest (commands printing its version and the newest one)
+    [external]          skills = [...]: skills a tool's own CLI keeps (doctor counts them, never touches them)
     [budget]            description_tokens: doctor warns when the always-on skills cost more
 
 The user's file wins over fragments, key by key. Standard library only.
@@ -192,12 +194,30 @@ class Tool:
     name: str
     check: str
     install: str = ""
+    health: str = ""
+    current: str = ""
+    latest: str = ""
+    update: str = ""
+
+    def _run(self, cmd: str, timeout: int = 60) -> tuple[bool, str]:
+        try:
+            r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+            return r.returncode == 0, (r.stdout or "").strip()
+        except (OSError, subprocess.TimeoutExpired):
+            return False, ""
 
     def installed(self) -> bool:
-        try:
-            return subprocess.run(self.check, shell=True, capture_output=True, timeout=20).returncode == 0
-        except (OSError, subprocess.TimeoutExpired):
-            return False
+        return self._run(self.check, 20)[0]
+
+    def healthy(self) -> bool:
+        return self._run(self.health, 120)[0] if self.health else True
+
+    def versions(self) -> tuple[str, str]:
+        """(current, latest), the last word of each command's last line; empty when not configured or unknown."""
+        if not (self.current and self.latest):
+            return "", ""
+        last = lambda out: (out.splitlines() or [""])[-1].split()[-1] if out.strip() else ""
+        return last(self._run(self.current)[1]), last(self._run(self.latest)[1])
 
 
 @dataclass
@@ -217,6 +237,7 @@ class Stack:
     rule_packs: dict[str, str] = field(default_factory=dict)
     projects: dict = field(default_factory=dict)
     scout: dict = field(default_factory=dict)
+    external: list[str] = field(default_factory=list)
 
     def pack_of_skill(self, name: str, default: str = CORE) -> str:
         return self.skill_packs.get(name, default)
@@ -245,7 +266,8 @@ def load() -> Stack:
     rules = {n: os.path.expanduser(str(r["file"])) for n, r in (d.get("rules") or {}).items()
              if r.get("file") and r.get("enabled", True)}
     rule_packs = {n: r.get("pack", CORE) for n, r in (d.get("rules") or {}).items() if n in rules}
-    tools = [Tool(n, t["check"], t.get("install", "")) for n, t in (d.get("tools") or {}).items() if t.get("check")]
+    tools = [Tool(n, t["check"], t.get("install", ""), t.get("health", ""), t.get("current", ""), t.get("latest", ""),
+                  t.get("update", "")) for n, t in (d.get("tools") or {}).items() if t.get("check")]
     skill_packs = {n: s["pack"] for n, s in (d.get("skills") or {}).items() if "pack" in s}   # a listing line alone keeps the pack
     for s in sources:
         for sub in s.skills:
@@ -254,7 +276,7 @@ def load() -> Stack:
                  {n: o["description"] for n, o in (d.get("overrides") or {}).items() if o.get("description")},
                  hooks, d.get("claude") or {}, listing, rules, tools,
                  int((d.get("budget") or {}).get("description_tokens", 0)), rule_packs,
-                 d.get("projects") or {}, d.get("scout") or {})
+                 d.get("projects") or {}, d.get("scout") or {}, list((d.get("external") or {}).get("skills", [])))
 
 
 def skill_folder_name(src: Source, sub: str) -> str:

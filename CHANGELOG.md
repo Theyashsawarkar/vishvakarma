@@ -2,6 +2,15 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.24.0 -- 2026-12-19
+
+- **Tools are checked, not just found:** `[tools.NAME]` takes `health` (a command that succeeds when the tool works),
+  `current` + `latest` (version commands) and `update`. doctor reports a failing health check; the daily run updates a
+  tool when `update` needs no root, else tells you once per new version.
+- **`[external] skills`**: skills a tool's own CLI keeps (Astryx, Agent Reach) are counted, never called unmanaged.
+- **Astryx pack**: projects with `@astryxdesign/core` get the Astryx rule (init its guide, start from templates, read a
+  component before using it, theme through tokens, CLI and Core on the same version).
+
 ## v0.23.1 -- 2026-12-19
 
 - A `[skills.NAME]` table with only `listing` no longer resets the skill's pack to core.

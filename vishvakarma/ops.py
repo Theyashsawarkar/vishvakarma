@@ -396,6 +396,8 @@ def stack_checks(w: Wanted) -> tuple[list[str], list[str]]:
     for t in w.stack.tools:
         if not t.installed():
             problems.append(f"tool {t.name}: not installed" + (f" (install: {t.install})" if t.install else ""))
+        elif not t.healthy():
+            problems.append(f"tool {t.name}: its health check fails (`{t.health}`)")
     claude = Claude()
     settings = read_json(os.path.join(claude.home, "settings.json"))
     declared = {p.id for p in w.stack.plugins}
@@ -408,7 +410,8 @@ def stack_checks(w: Wanted) -> tuple[list[str], list[str]]:
                            (os.path.join(HOME, ".agents", "skills"), f"agents:{os.path.join(HOME, '.agents')}")):
         owned = set((state.get(key) or {}).get("skills", []))
         if os.path.isdir(agent_dir):
-            loose = [e for e in sorted(os.listdir(agent_dir)) if not e.startswith(".") and e not in owned and e != "synced"]
+            loose = [e for e in sorted(os.listdir(agent_dir)) if not e.startswith(".") and e not in owned and e != "synced"
+                     and e not in w.stack.external]
             if loose:
                 notes.append(f"not managed by vishvakarma in {short(agent_dir)}: " + ", ".join(loose))
     if w.stack.budget:

@@ -368,6 +368,11 @@ def print_auto(r: dict, dry: bool) -> None:
     if pr.get("repos"):
         print(f"projects: {pr['repos']} repo(s) checked" + (", packs on in " + "; ".join(
             f"{x['repo']} ({', '.join(x['packs'])})" for x in pr["enrolled"]) if pr["enrolled"] else ", all up to date"))
+    tl = r.get("tools") or {}
+    for x in tl.get("updated", []):
+        print(f"tool: updated {x}")
+    for x in tl.get("behind", []):
+        print(f"tool: behind: {x}")
     sc = r.get("scout") or {}
     if sc:
         print(f"scout: {sc.get('status')}" + (f", {len(sc['new'])} new: " + ", ".join(

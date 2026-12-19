@@ -163,5 +163,24 @@ class Auto(unittest.TestCase):
         self.assertIn("scout: next in", out)
 
 
+    def test_tools_health_and_versions(self):
+        h = self.h
+        with open(h.path(".config/vishvakarma/stack.toml"), "a") as f:
+            f.write('\n[tools.good]\ncheck = "true"\nhealth = "true"\ncurrent = "echo good 1.0"\nlatest = "echo 1.0"\n'
+                    '[tools.old]\ncheck = "true"\ncurrent = "echo 1.0"\nlatest = "echo 2.0"\ninstall = "get it"\n'
+                    '[tools.broken]\ncheck = "true"\nhealth = "false"\n'
+                    '[external]\nskills = ["handmade"]\n')
+        os.makedirs(h.path(".claude/skills/handmade"))
+        out = h.run_env("auto", ok=False).stdout
+        self.assertIn("tool: behind: old 1.0 (newest 2.0)", out)
+        self.assertNotIn("good", out.split("health:")[0].split("projects:")[-1])
+        self.assertIn("tool broken: its health check fails", out)
+        doctor = h.run_env("doctor", ok=False).stdout
+        self.assertNotIn("handmade", doctor)                       # a tool's own skill isn't "unmanaged"
+        h.run_env("auto", ok=False)
+        told = [r for r in trail_rows(h) if r["action"] == "tool behind (auto)"]
+        self.assertEqual(len(told), 1)                             # told once per new version
+
+
 if __name__ == "__main__":
     unittest.main()

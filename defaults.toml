@@ -60,3 +60,11 @@ pack = "cloud"
 [rules.vishvakarma-tests]
 file = "rules/tests.md"
 pack = "tests"
+
+[packs.astryx]
+description = "Projects built with Astryx (Meta's design system)"
+detect = { deps = ["@astryxdesign/core"] }
+
+[rules.vishvakarma-astryx]
+file = "rules/astryx.md"
+pack = "astryx"
