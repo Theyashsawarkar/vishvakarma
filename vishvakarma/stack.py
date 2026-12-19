@@ -246,7 +246,7 @@ def load() -> Stack:
              if r.get("file") and r.get("enabled", True)}
     rule_packs = {n: r.get("pack", CORE) for n, r in (d.get("rules") or {}).items() if n in rules}
     tools = [Tool(n, t["check"], t.get("install", "")) for n, t in (d.get("tools") or {}).items() if t.get("check")]
-    skill_packs = {n: s.get("pack", CORE) for n, s in (d.get("skills") or {}).items()}
+    skill_packs = {n: s["pack"] for n, s in (d.get("skills") or {}).items() if "pack" in s}   # a listing line alone keeps the pack
     for s in sources:
         for sub in s.skills:
             skill_packs.setdefault(skill_folder_name(s, sub), s.pack)

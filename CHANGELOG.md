@@ -2,6 +2,10 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.23.1 -- 2026-12-19
+
+- A `[skills.NAME]` table with only `listing` no longer resets the skill's pack to core.
+
 ## v0.23.0 -- 2026-12-19
 
 **Every project, old and new** (ADR 15):

@@ -250,6 +250,7 @@ class Stack(unittest.TestCase):
         h.run_env("sync")
         s = h.json(".claude/settings.json")
         self.assertEqual(s["skillOverrides"], {"alpha": "name-only", "anthropic-skills:quiet": "off"})
+        self.assertFalse(os.path.lexists(h.path(".claude/skills/beta")))   # beta's listing line didn't move it out of mobile
         self.assertEqual(os.path.realpath(h.path(".claude/rules/ui.md")), os.path.realpath(h.path("rules/ui.md")))
         stop = s["hooks"]["Stop"][0]["hooks"][0]
         self.assertIs(stop["async"], True)
