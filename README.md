@@ -299,6 +299,33 @@ stack.toml wins key by key. Why it works this way: ADRs [9](docs/adr/0009-a-decl
 [12](docs/adr/0012-the-listing-budget.md). The app's **Packs** tab (`Space t p`) shows every pack and turns
 one on everywhere (`x`) or in the project you opened it in (`Space p u`); `Space c u` checks the sources for updates.
 
+## The trail: what changed, and what it cost
+
+Everything vishvakarma changes is written down, so you can follow it later
+(ADR [13](docs/adr/0013-the-trail.md)):
+
+- **`changes.jsonl`**: one JSON line per action that changed something (a sync, an update taken or
+  declined with what its vetting found, a pack switched, a project's packs, a skill turned off):
+  when, who ran it (a terminal, an AI agent, the login timer), the stack's git revision, and every
+  change per agent. A sync that changes nothing writes nothing.
+- **`daily/YYYY-MM-DD.json`**: a snapshot of the setup (skills everywhere and per project, the
+  always-on cost, pins, packs, projects, doctor's problems), yesterday's spend from
+  [ccusage](https://github.com/ryoppippi/ccusage) (cost, tokens by kind, sessions, how much the
+  three dearest made) and every skill's 7-day use from Claude Code's `/skill-doctor`, when those
+  are installed.
+
+```toml
+[log]
+dir = "~/.config/vishvakarma/log"   # inside your stack's repo: the history is git's too
+push = true                         # vishvakarma snapshot --commit pushes as well
+```
+
+| Command | What it does |
+| --- | --- |
+| `vishvakarma log [-n N] [--json]` | the last changes, newest last |
+| `vishvakarma snapshot [--commit] [--no-usage]` | today's snapshot (the `vishvakarma-snapshot.timer` takes one daily and commits it) |
+| `vishvakarma stats [--days N]` | the snapshots as a trend: always-on tokens, cost, sessions, cache-read share, most and never used skills |
+
 ## Vayu's skills
 
 <!-- skills: written by scripts/site.py from skills/ -->

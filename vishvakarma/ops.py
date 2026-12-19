@@ -127,8 +127,10 @@ class SourcesTarget:
         return A
 
 
-def sync(dry: bool = False, take_back: bool = False, only: str | None = None) -> tuple[list[Result], Wanted]:
-    """Gives every agent (or only the target whose key is `only`) what vishvakarma has; take_back removes it."""
+def sync(dry: bool = False, take_back: bool = False, only: str | None = None,
+         why: str = "") -> tuple[list[Result], Wanted]:
+    """Gives every agent (or only the target whose key is `only`) what vishvakarma has; take_back removes it.
+    A real sync that changed something is written to the trail, as `why` (sync, unsync, off NAME...)."""
     out: list[Result] = []
     if not take_back and not only:
         stk = st.load()
@@ -171,6 +173,10 @@ def sync(dry: bool = False, take_back: bool = False, only: str | None = None) ->
         if projects:
             clean["projects"] = projects
         save_state(clean)
+        from . import trail
+        trail.record(why or ("unsync" if take_back else "sync"),
+                     {f"{r.target.agent.label} ({r.target.where})": r.pending for r in out},
+                     [f"{r.target.agent.label} ({r.target.where}): {r.error}" for r in out if r.error])
     return out, w
 
 
@@ -266,6 +272,8 @@ def use(root: str, add: list[str], remove: list[str], auto: bool, dry: bool = Fa
     packs -= w.everywhere
     changes, now = use_project(root, sorted(packs), owned, w, dry)
     if not dry:
+        from . import trail
+        trail.record("use", {short(root): changes}, packs=now["packs"])
         if now["packs"]:
             projects[root] = now
         else:

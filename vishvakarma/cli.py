@@ -1,4 +1,5 @@
 """vishvakarma's commands."""
+import json
 import os
 import sys
 
@@ -23,13 +24,18 @@ The stack (stack.toml beside your skills; ADR 9):
   vishvakarma update [NAME]   move sources to their newest commit, after showing what each brings in (-y: accept)
   vishvakarma tools [--install]  the command-line tools the stack needs, and installing the missing ones
 
+The trail (ADR 13; `[log] dir` in stack.toml keeps it in your stack's git repo):
+  vishvakarma log [-n N] [--json]   what vishvakarma changed, when, why and who ran it
+  vishvakarma snapshot [--commit]   today's setup, yesterday's spend (ccusage), skills' 7-day use (/skill-doctor)
+  vishvakarma stats [--days N]      the snapshots as a trend
+
 Skills are folders with a SKILL.md (the open Agent Skills format): Vayu's
 ship in {os.path.join(REPO, "skills")}, yours go in {os.path.join(config_dir(), "skills")}.
 MCP servers come from mcp.toml there and in {config_dir()}."""
 
 
-def run_sync(dry: bool, quiet: bool, take_back: bool = False) -> int:
-    results, w = ops.sync(dry=dry, take_back=take_back)
+def run_sync(dry: bool, quiet: bool, take_back: bool = False, why: str = "") -> int:
+    results, w = ops.sync(dry=dry, take_back=take_back, why=why)
     failed = 0
     for r in results:
         label = f"{r.target.agent.label} ({ops.short(r.target.path)})"
@@ -123,7 +129,7 @@ def switch(name: str, is_off: bool) -> int:
     for kind in kinds:  # a tool and its skill go off (and on) together
         set_off(kind, name, is_off)
     print(f"{name} {'off' if is_off else 'on'} for every agent")
-    return run_sync(dry=False, quiet=True)
+    return run_sync(dry=False, quiet=True, why=f"{'off' if is_off else 'on'} {name}")
 
 
 def packs_cmd() -> int:
@@ -155,7 +161,7 @@ def pack_cmd(name: str, on: bool) -> int:
         return 1
     st.set_everywhere(name, on)
     print(f"pack {name} {'on' if on else 'off'} everywhere")
-    return run_sync(dry=False, quiet=True)
+    return run_sync(dry=False, quiet=True, why=f"pack {name} {'on' if on else 'off'}")
 
 
 def use_cmd(rest: list[str]) -> int:
@@ -183,6 +189,7 @@ def use_cmd(rest: list[str]) -> int:
 
 def update_cmd(rest: list[str]) -> int:
     from . import stack as st
+    from . import trail
     yes = "-y" in rest or "--yes" in rest
     names = [a for a in rest if not a.startswith("-")]
     stk = st.load()
@@ -206,12 +213,19 @@ def update_cmd(rest: list[str]) -> int:
             continue
         v = st.vet(src.dir, old, new)
         print(f"{src.name}: " + v.report())
+        flags: dict[str, int] = {}
+        for risk, _, _ in v.flags:
+            flags[risk] = flags.get(risk, 0) + 1
+        pin = {"from": old, "to": new, "files": len(v.files), "flags": flags}
         if not yes:
             if not sys.stdin.isatty():
                 print("  not moved: run with -y to accept, after reading the above")
+                trail.record("update not taken", {src.name: [f"stays at {old[:9]}"]}, pin=pin, source=src.name)
                 continue
             if input("  move to it? [y/N] ").strip().lower() not in ("y", "yes"):
+                trail.record("update declined", {src.name: [f"stays at {old[:9]}"]}, pin=pin, source=src.name)
                 continue
+        trail.record("update", {src.name: [f"{old[:9]} -> {new[:9]}"]}, pin=pin, source=src.name)
         st.checkout(src, new, dry=False)
         pins[src.name] = {"repo": src.repo, "commit": new}
         if src.setup:
@@ -221,7 +235,7 @@ def update_cmd(rest: list[str]) -> int:
     if moved:
         st.write_lock(lock)
         print(f"{moved} source(s) moved; stack.lock updated (commit it). Syncing.")
-        return run_sync(dry=False, quiet=True)
+        return run_sync(dry=False, quiet=True, why="sync after update")
     return 0
 
 
@@ -238,6 +252,86 @@ def tools_cmd(install: bool) -> int:
             print(f"  {'installed' if ok else 'install failed'}")
         bad += not ok
     return 1 if bad else 0
+
+
+def log_cmd(rest: list[str]) -> int:
+    from . import trail
+    n = int(rest[rest.index("-n") + 1]) if "-n" in rest and rest.index("-n") + 1 < len(rest) else 20
+    rows = trail.read_changes(n)
+    if "--json" in rest:
+        for r in rows:
+            print(json.dumps(r, ensure_ascii=False))
+        return 0
+    if not rows:
+        print(f"nothing in the trail yet ({ops.short(trail.changes_file())})")
+        return 0
+    for r in rows:
+        count = sum(len(v) for v in r.get("changes", {}).values())
+        head = f"{r['ts'][:16].replace('T', ' ')}  {r['action']:<20} by {r.get('by', '?'):<8} v{r.get('version', '?')}"
+        head += f"  stack {r['stack']}" if r.get("stack") else ""
+        print(head + (f"  ✗ {len(r['errors'])} error(s)" if r.get("errors") else ""))
+        for where, items in r.get("changes", {}).items():
+            print(f"    {where}: " + "; ".join(items[:6]) + (f" … +{len(items) - 6}" if len(items) > 6 else ""))
+        if r.get("pin"):
+            flags = ", ".join(f"{k} {v}" for k, v in r["pin"].get("flags", {}).items()) or "nothing risky"
+            print(f"    vetted: {r['pin'].get('files', 0)} file(s); {flags}")
+        if not count and not r.get("errors"):
+            print("    (no changes)")
+        for e in r.get("errors", []):
+            print(f"    ✗ {e}")
+    print(f"\n{ops.short(trail.changes_file())}")
+    return 0
+
+
+def snapshot_cmd(rest: list[str]) -> int:
+    import datetime as dt
+    from . import trail
+    day = dt.date.fromisoformat(rest[rest.index("--date") + 1]) if "--date" in rest else None
+    data = trail.snapshot(day, usage="--no-usage" not in rest)
+    path = trail.write_snapshot(data)
+    s = data["setup"]
+    print(f"{ops.short(path)}: {s['skills']['everywhere']} skills everywhere, {s['skills']['per_project']} per project, "
+          f"always-on ≈ {s['always_on_description_tokens']} tokens, {len(s['doctor_problems'])} doctor problem(s)")
+    if "spend" in data:
+        sp = data["spend"]
+        print(f"  spend {sp['day']}: {sp.get('status')}" + (f", ${sp.get('cost_usd', 0):.2f}, {sp.get('sessions', 0)} session(s), "
+                                                             f"cache reads {100 * sp.get('cache_read_share', 0):.1f}%"
+                                                             if sp.get("status") == "ok" else ""))
+        su = data["skill_use_7d"]
+        print(f"  skill use: {su['status']}, {len(su['skills'])} skills, {len(su['never_used'])} never used in 7 days")
+    if "--commit" in rest:
+        cfg = trail.settings()
+        print("  " + trail.commit(f"Trail: snapshot {data['date']}", push=bool(cfg.get("push"))))
+    return 0
+
+
+def stats_cmd(rest: list[str]) -> int:
+    from . import trail
+    days = int(rest[rest.index("--days") + 1]) if "--days" in rest else 14
+    snaps = trail.snapshots(days)
+    if not snaps:
+        print("no snapshots yet: vishvakarma snapshot (a timer takes one daily)")
+        return 0
+    print(f"{'date':<11} {'always-on':>9} {'skills':>7} {'plugins':>8} {'spend day':<11} {'cost $':>8} {'sessions':>8} "
+          f"{'cache rd':>8} {'top3':>5} {'changes':>7}")
+    for d in snaps:
+        s, sp = d["setup"], d.get("spend") or {}
+        ok = sp.get("status") == "ok"
+        cost = f"{sp.get('cost_usd', 0):.2f}" if ok else "-"
+        sessions = str(sp.get("sessions", 0)) if ok else "-"
+        cache = f"{100 * sp.get('cache_read_share', 0):.1f}%" if ok else "-"
+        top3 = f"{100 * sp.get('top3_share', 0):.0f}%" if ok else "-"
+        print(f"{d['date']:<11} {str(s.get('always_on_description_tokens') or '-'):>9} {s['skills']['everywhere']:>7} "
+              f"{len(s.get('plugins_everywhere', [])):>8} {sp.get('day', '-'):<11} {cost:>8} {sessions:>8} "
+              f"{cache:>8} {top3:>5} {d.get('changes_that_day', 0):>7}")
+    last = snaps[-1].get("skill_use_7d") or {}
+    used = sorted((x for x in last.get("skills", []) if x["uses_7d"]), key=lambda x: -x["uses_7d"])[:8]
+    if used:
+        print("\nmost used skills (7 days): " + ", ".join(f"{x['skill']} {x['uses_7d']}×" for x in used))
+    if last.get("never_used"):
+        print(f"never used in 7 days ({len(last['never_used'])}): " + ", ".join(last["never_used"][:12]) +
+              (" …" if len(last["never_used"]) > 12 else ""))
+    return 0
 
 
 def main(argv: list[str]) -> int:
@@ -262,7 +356,7 @@ def main(argv: list[str]) -> int:
     if cmd == "doctor":
         return doctor()
     if cmd == "unsync":
-        return run_sync(dry="-n" in rest, quiet=False, take_back=True)
+        return run_sync(dry="-n" in rest, quiet=False, take_back=True, why="unsync")
     if cmd in ("off", "on") and len(rest) == 1:
         return switch(rest[0], cmd == "off")
     if cmd == "new" and len(rest) == 1:
@@ -277,6 +371,12 @@ def main(argv: list[str]) -> int:
         return update_cmd(rest)
     if cmd == "tools":
         return tools_cmd("--install" in rest)
+    if cmd == "log":
+        return log_cmd(rest)
+    if cmd == "snapshot":
+        return snapshot_cmd(rest)
+    if cmd == "stats":
+        return stats_cmd(rest)
     if cmd == "path":
         if rest:
             match = [s for s in skills() if s.name == rest[0]]

@@ -27,6 +27,9 @@ ln -sfn "$src/bin/vishvakarma" "$HOME/.local/bin/vishvakarma"
 units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 mkdir -p "$units"
 ln -sfn "$src/systemd/vishvakarma.service" "$units/vishvakarma.service"
+# The trail: a snapshot of the setup and its cost every day (vishvakarma stats reads them).
+ln -sfn "$src/systemd/vishvakarma-snapshot.service" "$units/vishvakarma-snapshot.service"
+ln -sfn "$src/systemd/vishvakarma-snapshot.timer" "$units/vishvakarma-snapshot.timer"
 systemctl --user daemon-reload 2>/dev/null || true
 # In the app launcher: vishvakarma ui, with its icon.
 share="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -36,3 +39,4 @@ cp "$src/assets/logo.svg" "$share/icons/hicolor/scalable/apps/vishvakarma.svg"
 "$src/bin/vishvakarma" sync
 echo "vishvakarma installed: $HOME/.local/bin/vishvakarma"
 echo "to sync at every login: systemctl --user enable vishvakarma (Vayu starts it for you)"
+echo "for the daily trail: systemctl --user enable --now vishvakarma-snapshot.timer"

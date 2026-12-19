@@ -891,7 +891,7 @@ class App:
             else:
                 self.toast(f"✓ synced: {changed} agent(s) changed, {len(results)} checked" if changed else
                            f"✓ synced: nothing to change in {len(results)} agent(s)")
-        self.background("syncing every agent", lambda: ops.sync(), done)
+        self.background("syncing every agent", lambda: ops.sync(why="sync (app)"), done)
 
     def act_doctor(self):
         def done(res):
@@ -933,7 +933,8 @@ class App:
 
         def yes():
             set_off(kind, item.name, now_off)
-            self.background("syncing every agent", lambda: ops.sync(), done)
+            why = f"{'off' if now_off else 'on'} {item.name} (app)"
+            self.background("syncing every agent", lambda: ops.sync(why=why), done)
         self.ask(f"Turn {item.name} {'off: take it out of' if now_off else 'back on in'} every agent?", yes)
 
     def act_pack_toggle(self, p):
@@ -951,7 +952,7 @@ class App:
 
         def yes():
             st.set_everywhere(p.name, on)
-            self.background("syncing every agent", lambda: ops.sync(), done)
+            self.background("syncing every agent", lambda: ops.sync(why=f"pack {p.name} {'on' if on else 'off'} (app)"), done)
         self.ask(f"Turn pack {p.name} {'on in every session' if on else 'off everywhere (projects that use it keep it)'}?", yes)
 
     def act_use(self, p, on):
@@ -1007,7 +1008,9 @@ class App:
             return
 
         def yes():
-            self.background(f"taking back from {item.target.agent.label}", lambda: ops.sync(take_back=True, only=item.target.key),
+            why = f"take back from {item.target.where} (app)"
+            self.background(f"taking back from {item.target.agent.label}",
+                            lambda: ops.sync(take_back=True, only=item.target.key, why=why),
                             lambda res: self.toast(f"took back vishvakarma's things from {item.target.agent.label} "
                                                    f"({item.target.where}); Space r s gives them back", "warn"))
         self.ask(f"Take back every skill and tool vishvakarma added to {item.target.agent.label} ({item.target.where})?", yes)

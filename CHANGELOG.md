@@ -2,6 +2,17 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.21.0 -- 2026-12-19
+
+**The trail** (ADR 13): what vishvakarma changed, and what the setup looked like and cost each day.
+
+- Every action that changes something is a line in `changes.jsonl`: syncs (and why: `off narada`, `pack mobile on`,
+  the app's actions), `use`, updates taken, declined or not taken with their vetting, who ran it and the stack's revision.
+- `vishvakarma snapshot` writes the day's setup, yesterday's spend (ccusage) and each skill's 7-day use
+  (`/skill-doctor`); `--commit` commits it in the stack's repo and `[log] push` pushes. A daily
+  `vishvakarma-snapshot.timer` (00:20, catches up after a missed day) does it for you.
+- `vishvakarma log` and `vishvakarma stats` read it back.
+
 ## v0.20.0 -- 2026-12-19
 
 Made from measurements (`claude -p /skill-doctor`, `ccusage`) and Claude Code's documented settings (ADR 12):

@@ -1,0 +1,12 @@
+[Unit]
+Description=vishvakarma: a snapshot of the agent setup every day (the trail)
+Documentation=https://github.com/Theyashsawarkar/vishvakarma
+
+[Timer]
+# Just after midnight, so yesterday's spend is a finished day; a missed one runs at the next boot.
+OnCalendar=*-*-* 00:20
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
