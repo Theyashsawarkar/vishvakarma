@@ -275,7 +275,11 @@ def log_cmd(rest: list[str]) -> int:
         if r.get("pin"):
             flags = ", ".join(f"{k} {v}" for k, v in r["pin"].get("flags", {}).items()) or "nothing risky"
             print(f"    vetted: {r['pin'].get('files', 0)} file(s); {flags}")
-        if not count and not r.get("errors"):
+        if r.get("note"):
+            print("    " + r["note"])
+        for k, v in (r.get("refs") or {}).items():
+            print(f"    {k}: {', '.join(v) if isinstance(v, list) else v}")
+        if not count and not r.get("errors") and not r.get("note"):
             print("    (no changes)")
         for e in r.get("errors", []):
             print(f"    ✗ {e}")

@@ -84,6 +84,12 @@ class Trail(unittest.TestCase):
         self.assertEqual(rows[-1]["action"], "off dsr")
         out = h.go("log").stdout
         self.assertIn("off dsr", out)
+        subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0, {ROOT!r})\nfrom vishvakarma import trail\n"
+                        "trail.record('baseline', always=True, note='starts here', refs={'repo': ['v1']})"],
+                       env={"HOME": h.dir, "PATH": "/usr/bin:/bin"}, check=True)
+        out = h.go("log").stdout
+        self.assertIn("starts here", out)
+        self.assertIn("repo: v1", out)
         self.assertIn("unlink skill dsr", out)
 
     def test_snapshot_stats_and_commit(self):

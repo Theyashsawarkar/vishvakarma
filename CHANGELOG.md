@@ -2,6 +2,10 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.21.1 -- 2026-12-19
+
+- `vishvakarma log` shows an entry's note and references (a baseline written by hand, for instance).
+
 ## v0.21.0 -- 2026-12-19
 
 **The trail** (ADR 13): what vishvakarma changed, and what the setup looked like and cost each day.
