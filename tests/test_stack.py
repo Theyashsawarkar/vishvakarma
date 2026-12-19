@@ -104,6 +104,9 @@ timeout = 30
 
 [claude]
 cleanupPeriodDays = 60
+
+[scout]
+enabled = false
 """
 
 

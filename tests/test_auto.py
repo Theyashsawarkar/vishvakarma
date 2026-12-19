@@ -110,5 +110,58 @@ class Auto(unittest.TestCase):
         self.assertEqual(r.stdout, "")
 
 
+    def test_every_repo_under_the_roots_is_enrolled_with_its_packs_and_rules(self):
+        h = self.h
+        h.write("rules/mobile.md", "---\npaths: [\"app/**\"]\n---\nTrue dark.\n")
+        with open(h.path(".config/vishvakarma/stack.toml"), "a") as f:
+            f.write(f'\n[rules.mobile-guide]\nfile = "{h.path("rules/mobile.md")}"\npack = "mobile"\n'
+                    '[projects]\nroots = ["~/work"]\n')
+        for name, deps in (("phone", {"expo": "^55"}), ("plain", {"left-pad": "1"})):
+            os.makedirs(h.path(f"work/{name}"))
+            git("init", "-q", cwd=h.path(f"work/{name}"))
+            h.write(f"work/{name}/package.json", json.dumps({"dependencies": deps}))
+        out = h.run_env("auto", ok=False).stdout
+        self.assertIn("2 repo(s) checked", out)
+        self.assertIn("phone (mobile)", out)
+        rule = h.path("work/phone/.claude/rules/mobile-guide.md")
+        self.assertFalse(os.path.islink(rule))                          # a copy: Claude Code skips outside links
+        text = read(rule)
+        self.assertTrue(text.startswith("---\npaths:"))                 # front matter still first
+        self.assertIn("vishvakarma: a copy of", text)
+        self.assertIn("True dark.", text)
+        self.assertIn(".claude/rules/mobile-guide.md", read(h.path("work/phone/.git/info/exclude")))
+        self.assertFalse(os.path.exists(h.path("work/plain/.claude")))
+        self.assertFalse(os.path.lexists(h.path(".claude/rules/mobile-guide.md")))   # a project pack's rule isn't global
+        out = h.run_env("auto", ok=False).stdout
+        self.assertIn("all up to date", out)
+        h.write("rules/mobile.md", "---\npaths: [\"app/**\"]\n---\nTrue dark, always.\n")   # the original changes
+        h.run_env("sync")
+        self.assertIn("True dark, always.", read(rule))
+        h.write("work/phone/.claude/rules/own.md", "the project's own rule\n")
+        h.run_env("use", "--off", "mobile", cwd=h.path("work/phone"))
+        self.assertFalse(os.path.exists(rule))
+        self.assertTrue(os.path.exists(h.path("work/phone/.claude/rules/own.md")))
+
+    def test_scout_lists_new_repos_and_installs_nothing(self):
+        h = self.h
+        fake = os.path.join(h.bin, "gh")
+        with open(fake, "w") as f:
+            f.write("#!/usr/bin/env python3\nimport json\nprint(json.dumps({'items': ["
+                    "{'full_name': 'someone/great-skills', 'stargazers_count': 9000, 'description': 'Great',"
+                    " 'license': {'spdx_id': 'MIT'}, 'pushed_at': '2026-12-01T00:00:00Z'},"
+                    "{'full_name': 'someone/pony', 'stargazers_count': 50000, 'description': 'known',"
+                    " 'license': None, 'pushed_at': '2026-12-01T00:00:00Z'}]}))\n")
+        os.chmod(fake, 0o755)
+        h.stack(BASE.replace("{up}", h.up).replace("[scout]\nenabled = false", "[scout]\nenabled = true"))
+        out = h.run_env("scout", "--now").stdout
+        self.assertIn("someone/great-skills", out)
+        self.assertNotIn("someone/pony", out)        # already a plugin's marketplace in the stack
+        rows = [r for r in trail_rows(h) if r["action"] == "scout (auto)"]
+        self.assertEqual(len(rows), 1)
+        self.assertNotIn("great", h.text(".config/vishvakarma/stack.toml"))
+        out = h.run_env("auto", ok=False).stdout       # within the week: not again
+        self.assertIn("scout: next in", out)
+
+
 if __name__ == "__main__":
     unittest.main()

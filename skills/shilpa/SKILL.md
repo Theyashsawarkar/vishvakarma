@@ -47,6 +47,7 @@ The first match wins. Say which lane you took, in one line, before building.
 | C | A React app, dashboard, admin panel, settings, forms | **System app** | Astryx (a new app, or an app that already uses it); an app on another stack keeps its stack unless the user asks for Astryx |
 | D | One component or section inside any lane | **Borrowed component** | 21st: research, pick, adapt to the project's tokens |
 | E | A hero figure, empty state, or "how it works" picture that should move | **Line figure** | Hairline: a stock figure, or `hairline-create` for a new one |
+| M | Motion: a transition, a micro-interaction, a sequence, or motion that janks | **Motion** | `animate` and `choreograph` (Emil Kowalski's), `animation-performance` for jank, `animate-expo` on phones; within the house motion rules |
 | F | A page whose point is what happens as you scroll (a scroll film, layered parallax, a route that draws itself) | **Scroll moment** | `scrolltide-ai-studio`: starts from a real shipped build, checks screenshots at 0-100% scroll |
 | G | An explainer, a diagram, how something works | **Explain** | `diagram-design` for editorial diagrams; `visualize` for an interactive model or a step-through lesson |
 

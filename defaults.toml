@@ -1,0 +1,62 @@
+# Vayu's defaults: packs for common stacks, how a project is recognised, and the
+# guideline rules each pack carries (rules/*.md, scoped by their own `paths:`).
+# The lowest layer: fragments, auto.toml and your stack.toml all win over it,
+# key by key. A pack only comes on in a project that matches its `detect`.
+
+[packs.web]
+description = "Websites and web apps: interface, accessibility and speed rules"
+detect = { files = ["index.html", "*/index.html", "vite.config.*", "next.config.*", "astro.config.*", "site.toml"] }
+
+[packs.api]
+description = "HTTP APIs and servers: API design, security and reliability rules"
+detect = { deps = ["express", "fastify", "@nestjs/core", "koa", "hono", "flask", "fastapi", "django"] }
+
+[packs.python]
+description = "Python projects"
+detect = { files = ["pyproject.toml", "setup.py", "requirements*.txt", "*.py", "*/*.py"] }
+
+[packs.go]
+description = "Go projects"
+detect = { files = ["go.mod"] }
+
+[packs.containers]
+description = "Docker and compose"
+detect = { files = ["Dockerfile", "*/Dockerfile", "compose.y*ml", "docker-compose.y*ml"] }
+
+[packs.cloud]
+description = "AWS and infrastructure as code"
+detect = { deps = ["@aws-sdk/*", "aws-cdk-lib", "boto3"], files = ["*.tf", "serverless.y*ml", "cdk.json", "template.y*ml", ".github/workflows/*aws*"] }
+
+[packs.tests]
+description = "Projects with a test suite: testing rules"
+detect = { deps = ["jest", "vitest", "mocha", "@playwright/test", "pytest"], files = ["tests", "test", "__tests__", "pytest.ini"] }
+
+# The guideline rules each pack carries (copied into a project's .claude/rules when the pack is on there;
+# each loads only when Claude touches the files its `paths:` names).
+[rules.vishvakarma-web]
+file = "rules/web.md"
+pack = "web"
+
+[rules.vishvakarma-api]
+file = "rules/api.md"
+pack = "api"
+
+[rules.vishvakarma-python]
+file = "rules/python.md"
+pack = "python"
+
+[rules.vishvakarma-go]
+file = "rules/go.md"
+pack = "go"
+
+[rules.vishvakarma-containers]
+file = "rules/containers.md"
+pack = "containers"
+
+[rules.vishvakarma-cloud]
+file = "rules/cloud.md"
+pack = "cloud"
+
+[rules.vishvakarma-tests]
+file = "rules/tests.md"
+pack = "tests"

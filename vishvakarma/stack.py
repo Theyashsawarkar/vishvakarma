@@ -84,12 +84,26 @@ def auto_file() -> str:
     return os.path.join(config_dir(), "auto.toml")
 
 
+def defaults_file() -> str:
+    """Vayu's defaults: packs for common stacks and their guideline rules (the lowest layer; everything wins over it)."""
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "defaults.toml")
+
+
+def _rebase(d: dict, base: str) -> dict:
+    """A rule's relative `file` is relative to the file that declares it."""
+    for r in (d.get("rules") or {}).values():
+        f = r.get("file")
+        if isinstance(f, str) and not f.startswith(("~", "/")):
+            r["file"] = os.path.join(base, f)
+    return d
+
+
 def raw() -> dict:
-    data: dict = {}
+    data: dict = _rebase(_toml(defaults_file()), os.path.dirname(defaults_file()))
     for path in sorted(glob.glob(os.path.join(fragments_dir(), "*.toml"))):
-        data = merge(data, _toml(path))
+        data = merge(data, _rebase(_toml(path), os.path.dirname(path)))
     data = merge(data, _toml(auto_file()))
-    return merge(data, _toml(stack_file()))
+    return merge(data, _rebase(_toml(stack_file()), config_dir()))
 
 
 DOORS = ["shilpa", "vega", "vidhi", "agni-pariksha", "kirti"]
@@ -200,6 +214,9 @@ class Stack:
     rules: dict[str, str]
     tools: list[Tool]
     budget: int
+    rule_packs: dict[str, str] = field(default_factory=dict)
+    projects: dict = field(default_factory=dict)
+    scout: dict = field(default_factory=dict)
 
     def pack_of_skill(self, name: str, default: str = CORE) -> str:
         return self.skill_packs.get(name, default)
@@ -227,6 +244,7 @@ def load() -> Stack:
                if v.get("listing") in ("on", "name-only", "user-invocable-only", "off")}
     rules = {n: os.path.expanduser(str(r["file"])) for n, r in (d.get("rules") or {}).items()
              if r.get("file") and r.get("enabled", True)}
+    rule_packs = {n: r.get("pack", CORE) for n, r in (d.get("rules") or {}).items() if n in rules}
     tools = [Tool(n, t["check"], t.get("install", "")) for n, t in (d.get("tools") or {}).items() if t.get("check")]
     skill_packs = {n: s.get("pack", CORE) for n, s in (d.get("skills") or {}).items()}
     for s in sources:
@@ -235,7 +253,8 @@ def load() -> Stack:
     return Stack(packs, sources, plugins, d.get("servers") or {}, skill_packs,
                  {n: o["description"] for n, o in (d.get("overrides") or {}).items() if o.get("description")},
                  hooks, d.get("claude") or {}, listing, rules, tools,
-                 int((d.get("budget") or {}).get("description_tokens", 0)))
+                 int((d.get("budget") or {}).get("description_tokens", 0)), rule_packs,
+                 d.get("projects") or {}, d.get("scout") or {})
 
 
 def skill_folder_name(src: Source, sub: str) -> str:

@@ -349,6 +349,29 @@ keep = ["dsr"]               # never named-only (the doors always are kept)
 notify = true
 ```
 
+## Every project, old and new
+
+vishvakarma ships default packs for common stacks (`defaults.toml`: web, api, python, go, containers,
+cloud, tests), each with guideline rules (`rules/*.md`: accessibility and Core Web Vitals, API design
+and the OWASP API Top 10, secure containers, least-privilege cloud, deterministic tests...). A rule
+is copied into a project's `.claude/rules` when its pack is on there, kept out of git, refreshed by
+every sync, and loads only when Claude touches the files its `paths:` names. (Copies, not links:
+Claude Code doesn't load a path-scoped rule that links outside the repo, and project rules apply
+only in a folder you've trusted.)
+
+```toml
+[projects]
+roots = ["~/personal", "~/codes"]   # every git repo under these gets its packs, daily
+depth = 3
+ignore = ["*/node_modules/*"]
+
+[scout]                             # weekly: well-starred skill/plugin repos you don't have (never installs)
+min_stars = 10000
+seen = ["owner/repo"]               # already looked at
+```
+
+`vishvakarma scout` lists what it found; adopt one by vetting it and adding it to stack.toml.
+
 ## Vayu's skills
 
 <!-- skills: written by scripts/site.py from skills/ -->

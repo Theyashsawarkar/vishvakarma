@@ -25,7 +25,7 @@ document.documentElement.classList.add("js");setTimeout(function(){document.docu
   <p class="sub">Every skill and tool, in every AI agent: Claude Code on every account, Codex, opencode, Gemini CLI, in every session.</p>
 </header>
 <main class="doc wrap">
-  <nav class="toc glass" aria-label="On this page"><p>On this page</p><a href="#how-it-works" class="l2">How it works</a><a href="#install" class="l2">Install</a><a href="#the-app" class="l2">The app</a><a href="#keys" class="l3">Keys</a><a href="#use" class="l2">Use</a><a href="#where-each-agent-gets-them" class="l2">Where each agent gets them</a><a href="#your-own-skills-and-tools" class="l2">Your own skills and tools</a><a href="#the-stack-everything-else-declared-and-pinned" class="l2">The stack: everything else, declared and pinned</a><a href="#the-trail-what-changed-and-what-it-cost" class="l2">The trail: what changed, and what it cost</a><a href="#on-its-own" class="l2">On its own</a><a href="#vayus-skills" class="l2">Vayu&#x27;s skills</a><a href="#vayus-tools" class="l2">Vayu&#x27;s tools</a><a href="#in-vayu" class="l2">In Vayu</a><a href="#license" class="l2">License</a></nav>
+  <nav class="toc glass" aria-label="On this page"><p>On this page</p><a href="#how-it-works" class="l2">How it works</a><a href="#install" class="l2">Install</a><a href="#the-app" class="l2">The app</a><a href="#keys" class="l3">Keys</a><a href="#use" class="l2">Use</a><a href="#where-each-agent-gets-them" class="l2">Where each agent gets them</a><a href="#your-own-skills-and-tools" class="l2">Your own skills and tools</a><a href="#the-stack-everything-else-declared-and-pinned" class="l2">The stack: everything else, declared and pinned</a><a href="#the-trail-what-changed-and-what-it-cost" class="l2">The trail: what changed, and what it cost</a><a href="#on-its-own" class="l2">On its own</a><a href="#every-project-old-and-new" class="l2">Every project, old and new</a><a href="#vayus-skills" class="l2">Vayu&#x27;s skills</a><a href="#vayus-tools" class="l2">Vayu&#x27;s tools</a><a href="#in-vayu" class="l2">In Vayu</a><a href="#license" class="l2">License</a></nav>
   <article class="prose"><blockquote><p><em>Vishvakarma</em> (विश्वकर्मा) is the divine craftsman of Hindu tradition: what you teach once, every agent knows.</p></blockquote>
 <p>You use more than one AI agent: Claude Code (maybe on several accounts), Codex, opencode, Gemini CLI. Each keeps its own skills, its own MCP servers and its own global instructions, in its own format and folder. Teach one agent a job and the others don't know it; add a tool to one and the others can't use it; log in to a second Claude account and it has none of them.</p>
 <p><strong>vishvakarma</strong> keeps your skills and tools in one place and puts them into every agent it finds, so whichever agent you open, in whichever account, has all of them:</p>
@@ -145,6 +145,17 @@ listing = true
 unused_days = 30
 keep = [&quot;dsr&quot;]               # never named-only (the doors always are kept)
 notify = true</code></pre>
+<h2 id="every-project-old-and-new"><a class="anchor" href="#every-project-old-and-new">#</a>Every project, old and new</h2>
+<p>vishvakarma ships default packs for common stacks (<code>defaults.toml</code>: web, api, python, go, containers, cloud, tests), each with guideline rules (<code>rules/*.md</code>: accessibility and Core Web Vitals, API design and the OWASP API Top 10, secure containers, least-privilege cloud, deterministic tests...). A rule is copied into a project's <code>.claude/rules</code> when its pack is on there, kept out of git, refreshed by every sync, and loads only when Claude touches the files its <code>paths:</code> names. (Copies, not links: Claude Code doesn't load a path-scoped rule that links outside the repo, and project rules apply only in a folder you've trusted.)</p>
+<pre class="code" data-lang="toml"><code>[projects]
+roots = [&quot;~/personal&quot;, &quot;~/codes&quot;]   # every git repo under these gets its packs, daily
+depth = 3
+ignore = [&quot;*/node_modules/*&quot;]
+
+[scout]                             # weekly: well-starred skill/plugin repos you don&#x27;t have (never installs)
+min_stars = 10000
+seen = [&quot;owner/repo&quot;]               # already looked at</code></pre>
+<p><code>vishvakarma scout</code> lists what it found; adopt one by vetting it and adding it to stack.toml.</p>
 <h2 id="vayus-skills"><a class="anchor" href="#vayus-skills">#</a>Vayu's skills</h2>
 <!-- skills: written by scripts/site.py from skills/ -->
 26 skills, each with its full instructions on the [Skills page](https://theyashsawarkar.github.io/vishvakarma/skills/):

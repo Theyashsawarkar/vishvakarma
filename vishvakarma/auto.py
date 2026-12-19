@@ -171,11 +171,108 @@ def listing(dry: bool = False, today: dt.date | None = None) -> dict:
     return out
 
 
+# ------------------------------------------------------------------ projects: every repo enrolled
+
+def find_repos(roots: list[str], depth: int, ignore: list[str]) -> list[str]:
+    """Git repos under the roots, up to `depth` folders down (not inside node_modules, vendor, hidden folders)."""
+    import fnmatch
+    found = []
+    for root in roots:
+        root = os.path.expanduser(root)
+        base = root.rstrip("/").count("/")
+        for d, dirs, _ in os.walk(root):
+            if os.path.exists(os.path.join(d, ".git")):
+                if not any(fnmatch.fnmatch(d, os.path.expanduser(g)) for g in ignore):
+                    found.append(d)
+                dirs[:] = []          # a repo's insides aren't scanned for more repos
+                continue
+            if d.count("/") - base >= depth:
+                dirs[:] = []
+                continue
+            dirs[:] = [x for x in dirs if not x.startswith(".") and x not in ("node_modules", "vendor", "venv", "dist")]
+    return sorted(set(found))
+
+
+def projects(dry: bool = False) -> dict:
+    """Every repo under `[projects] roots` gets the packs its stack calls for (old ones and new ones)."""
+    cfg = st.load().projects
+    out = {"enrolled": [], "repos": 0}
+    roots = cfg.get("roots") or []
+    if not roots or not st.auto_settings()["packs"]:
+        return out
+    repos = find_repos(roots, int(cfg.get("depth", 3)), list(cfg.get("ignore", [])))
+    out["repos"] = len(repos)
+    for r in repos:
+        try:
+            changes, packs = ops.use(r, [], [], True, dry=dry, quiet=True)
+        except (OSError, ValueError):
+            continue
+        if changes:
+            out["enrolled"].append({"repo": ops.short(r), "packs": packs})
+    return out
+
+
+# ------------------------------------------------------------------ scout: what's new and good out there
+
+def scout(dry: bool = False, force: bool = False) -> dict:
+    """Once a week: the best-starred agent skill and plugin repos on GitHub that the stack doesn't have yet. It never
+    installs anything: new ones go to the trail and one notification, for a person (or a session) to vet and adopt."""
+    cfg = st.load().scout
+    out = {"new": [], "status": ""}
+    if cfg.get("enabled", True) is False:
+        out["status"] = "off"
+        return out
+    a = _auto_state()
+    last = a.get("scouted")
+    if last and not force and (dt.date.today() - dt.date.fromisoformat(last)).days < int(cfg.get("every_days", 7)):
+        out["status"] = f"next in {int(cfg.get('every_days', 7)) - (dt.date.today() - dt.date.fromisoformat(last)).days} day(s)"
+        return out
+    topics = cfg.get("topics", ["agent-skills", "claude-code-plugin", "claude-skills", "claude-code-skills"])
+    min_stars = int(cfg.get("min_stars", 2000))
+    since = (dt.date.today() - dt.timedelta(days=int(cfg.get("fresh_days", 45)))).isoformat()
+    stk = st.load()
+    known = {x.lower() for x in [s.repo for s in stk.sources] + [p.repo for p in stk.plugins if p.repo]}
+    known |= {x.lower() for x in cfg.get("seen", [])} | {x.lower() for x in a.get("scout_seen", [])}
+    found: dict[str, dict] = {}
+    for topic in topics:
+        try:
+            r = subprocess.run(["gh", "api", "-X", "GET", "search/repositories", "-f",
+                                f"q=topic:{topic} stars:>={min_stars} pushed:>={since}", "-f", "sort=stars",
+                                "-f", "per_page=30"], capture_output=True, text=True, timeout=60)
+            items = json.loads(r.stdout or "{}").get("items", [])
+        except (OSError, subprocess.TimeoutExpired, ValueError) as e:
+            out["status"] = f"failed: {e}"
+            return out
+        for it in items:
+            name = it["full_name"]
+            if name.lower() in known or it.get("archived"):
+                continue
+            found[name] = {"repo": name, "stars": it.get("stargazers_count", 0), "description": (it.get("description") or "")[:160],
+                           "license": (it.get("license") or {}).get("spdx_id", ""), "pushed": it.get("pushed_at", "")[:10],
+                           "topic": topic}
+    new = sorted(found.values(), key=lambda x: -x["stars"])
+    out["new"] = new
+    out["status"] = "ok"
+    if not dry:
+        path = os.path.join(trail.log_dir(), "scout.json")
+        os.makedirs(trail.log_dir(), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"date": dt.date.today().isoformat(), "candidates": new}, f, indent=2, ensure_ascii=False)
+        if new:
+            trail.record("scout (auto)", {"new candidates": [f"{x['repo']} ★{x['stars']}" for x in new[:15]]})
+            notify(f"vishvakarma: {len(new)} skill/plugin repo(s) worth a look",
+                   ", ".join(x["repo"] for x in new[:4]) + ". vishvakarma scout lists them; vet before adopting.")
+        a["scouted"] = dt.date.today().isoformat()
+        a["scout_seen"] = sorted(set(a.get("scout_seen", [])) | {x["repo"] for x in new})
+        _save_auto_state(a)
+    return out
+
+
 # ------------------------------------------------------------------ the whole run
 
 def run(dry: bool = False) -> dict:
     """Updates, listing, then a sync if anything moved, then health. Returns what happened."""
-    result = {"updates": updates(dry), "listing": listing(dry)}
+    result = {"updates": updates(dry), "listing": listing(dry), "projects": projects(dry), "scout": scout(dry)}
     changed = result["updates"]["taken"] or result["listing"]["named"] or result["listing"]["restored"]
     if changed and not dry:
         results, _ = ops.sync(why="sync (auto)")

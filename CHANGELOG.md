@@ -2,6 +2,20 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.23.0 -- 2026-12-19
+
+**Every project, old and new** (ADR 15):
+
+- **Default packs and guideline rules** (`defaults.toml`, `rules/`): web (WCAG 2.2 AA, Core Web Vitals, the ten
+  interaction rules), api (Zalando's guidelines condensed, RFC 9457 errors, OWASP API Top 10, reliability), python,
+  go, containers, cloud, tests; recognised by dependencies and files. The lowest layer: everything wins over it.
+- **Pack rules** are copied into the project's `.claude/rules` (marked, kept out of git, refreshed by sync; a project's
+  own rule is never touched). Copies because Claude Code skips a path-scoped rule linked from outside the repo.
+- **`[projects] roots`**: the daily run gives every git repo under them its packs, so old repos are covered too.
+- **`vishvakarma scout`**: weekly, the well-starred skill and plugin repos on GitHub the stack doesn't have; listed,
+  on the trail and in one notification, never installed (`[scout]`: min_stars, fresh_days, seen).
+- shilpa: lane M (motion) for Emil Kowalski's animation skills.
+
 ## v0.22.1 -- 2026-12-19
 
 - **Vetting looks where it matters**: only the folders a source gives agents are vetted, so a docs script elsewhere

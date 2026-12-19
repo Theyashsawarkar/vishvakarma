@@ -242,18 +242,65 @@ def use_project(root: str, packs: list[str], owned: dict, w: Wanted, dry: bool) 
     changes += [c.replace("server", "server here", 1) for c in more]
     if more and not dry:
         write_json(cfg_path, cfg)
+    # the packs' guideline rules, scoped by their own `paths:`
+    rules_dir = os.path.join(root, ".claude", "rules")
+    want_rules = {n: f for n, f in w.stack.rules.items()
+                  if w.stack.rule_packs.get(n, "core") in packs and w.stack.rule_packs.get(n, "core") not in w.everywhere
+                  and os.path.exists(f)}
+    # Copies, not links: Claude Code doesn't load a path-scoped rule that links outside the repo (measured,
+    # and its docs say so). Each copy carries a marker line; one without it is the project's own and stays.
+    rules_now = []
+    for name, src in want_rules.items():
+        dst = os.path.join(rules_dir, f"{name}.md")
+        rules_now.append(name)
+        body = rule_copy(src)
+        current = read_text(dst) if os.path.isfile(dst) and not os.path.islink(dst) else None
+        if current == body:
+            continue
+        if os.path.lexists(dst) and not (os.path.islink(dst) or (current and RULE_MARK in current)):
+            changes.append(f"skip rule {name}: {dst} is the project's own")
+            rules_now.remove(name)
+            continue
+        changes.append(f"{'update' if current else 'add'} rule {name}")
+        if not dry:
+            os.makedirs(rules_dir, exist_ok=True)
+            if os.path.islink(dst):
+                os.unlink(dst)
+            write_text(dst, body)
+    for name in [n for n in owned.get("rules", []) if n not in rules_now]:
+        dst = os.path.join(rules_dir, f"{name}.md")
+        if os.path.islink(dst) or (os.path.isfile(dst) and RULE_MARK in read_text(dst)):
+            changes.append(f"remove rule {name}")
+            if not dry:
+                os.unlink(dst)
     # keep it out of git
     excl = git_exclude(root)
     if excl:
         lines = [".claude/settings.local.json"] if want_plugins else []
         lines += [f".claude/skills/{n}" for n in linked]
+        lines += [f".claude/rules/{n}.md" for n in rules_now]
         text = read_text(excl)
         new = replace_block(text, EXCLUDE_BEGIN, EXCLUDE_END, "\n".join(lines))
         if new != text:
             changes.append("update .git/info/exclude")
             if not dry:
                 write_text(excl, new)
-    return changes, {"packs": sorted(packs), "skills": linked, "plugins": want_plugins, "mcp": mc}
+    return changes, {"packs": sorted(packs), "skills": linked, "plugins": want_plugins, "mcp": mc, "rules": rules_now}
+
+
+RULE_MARK = "<!-- vishvakarma: a copy of "
+
+
+def rule_copy(src: str) -> str:
+    """The rule's text with a marker after its front matter (so it stays the first thing in the file)."""
+    text = read_text(src)
+    mark = f"{RULE_MARK}{short(src)}; vishvakarma sync refreshes it, edit the original -->\n"
+    if text.startswith("---"):
+        end = text.find("\n---", 3)
+        if end != -1:
+            cut = text.index("\n", end + 1) + 1 if "\n" in text[end + 1:] else len(text)
+            return text[:cut] + mark + text[cut:]
+    return mark + text
 
 
 def json_changed(path: str, data: dict) -> bool:

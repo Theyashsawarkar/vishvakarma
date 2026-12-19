@@ -305,6 +305,8 @@ def sync_rules(rules_dir: str, ctx: Context, owned: list[str], dry: bool) -> tup
     """Each declared rule linked into Claude Code's rules/ as NAME.md (its own `paths:` scopes it). (changes, owned)"""
     changes, now = [], []
     for name, src in ctx.stack.rules.items():
+        if ctx.stack.rule_packs.get(name, "core") not in ctx.everywhere:
+            continue   # a project's pack: linked into that project by `use`
         dst = os.path.join(rules_dir, f"{name}.md")
         if not os.path.exists(src):
             changes.append(f"skip rule {name}: {src} doesn't exist")

@@ -32,6 +32,7 @@ The trail (ADR 13; `[log] dir` in stack.toml keeps it in your stack's git repo):
 On its own (ADR 14; [auto] in stack.toml turns parts off):
   vishvakarma auto [-n]             take clean updates, tune the listing from use, report problems (-n: only say)
   vishvakarma daily                 snapshot, auto, then commit (and push) the trail: what the daily timer runs
+  vishvakarma scout [--now]         the well-starred skill and plugin repos the stack doesn't have (weekly; never installs)
 
 Skills are folders with a SKILL.md (the open Agent Skills format): Vayu's
 ship in {os.path.join(REPO, "skills")}, yours go in {os.path.join(config_dir(), "skills")}.
@@ -363,7 +364,35 @@ def print_auto(r: dict, dry: bool) -> None:
         print("updates: every source is at its newest" if st_auto()["updates"] == "clean" else "updates: manual ([auto] updates)")
     print(f"listing: {li['status']}" + (f"; name-only: {', '.join(li['named'])}" if li["named"] else "") +
           (f"; listed again: {', '.join(li['restored'])}" if li["restored"] else ""))
+    pr = r.get("projects") or {}
+    if pr.get("repos"):
+        print(f"projects: {pr['repos']} repo(s) checked" + (", packs on in " + "; ".join(
+            f"{x['repo']} ({', '.join(x['packs'])})" for x in pr["enrolled"]) if pr["enrolled"] else ", all up to date"))
+    sc = r.get("scout") or {}
+    if sc:
+        print(f"scout: {sc.get('status')}" + (f", {len(sc['new'])} new: " + ", ".join(
+            f"{x['repo']} ★{x['stars']}" for x in sc["new"][:5]) if sc.get("new") else ""))
     print("health: " + ("✓ no problems" if not r["problems"] else "✗ " + "; ".join(r["problems"])))
+
+
+def scout_cmd(rest: list[str]) -> int:
+    import json as _json
+    import os as _os
+    from . import auto, trail
+    if "--now" in rest:
+        r = auto.scout(force=True)
+        print(f"scout: {r['status']}")
+    path = _os.path.join(trail.log_dir(), "scout.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = _json.load(f)
+    except (OSError, ValueError):
+        print("no scouting yet: it runs weekly with the daily job (vishvakarma scout --now runs it)")
+        return 0
+    print(f"candidates found {data['date']} (none installed; vet one with gh, then add it to stack.toml):")
+    for x in data["candidates"]:
+        print(f"  ★{x['stars']:<7} {x['repo']:<44} {x['license'] or '?':<12} pushed {x['pushed']}  {x['description'][:70]}")
+    return 0
 
 
 def st_auto() -> dict:
@@ -436,6 +465,8 @@ def main(argv: list[str]) -> int:
         return auto_cmd(rest)
     if cmd == "daily":
         return daily_cmd(rest)
+    if cmd == "scout":
+        return scout_cmd(rest)
     if cmd == "path":
         if rest:
             match = [s for s in skills() if s.name == rest[0]]
