@@ -1,6 +1,6 @@
 ---
 name: agni-pariksha
-description: Put an application through a trial by fire - a panel of perfectionist reviewer agents (UI/UX, code, robustness, plus security, performance, accessibility or docs when they apply) review it in parallel, every finding is fixed, then a perfectionist tester agent runs and breaks the whole thing, and the loop repeats (reviewers, fix, tester, fix) until every one of them gives a green signal on the same commit. Works for any kind of application - CLI, TUI, desktop GUI, website, web app, mobile app, API or service, library, browser extension. Use when the user asks to review, audit, harden, polish or test a tool or app "from every angle", "until it's perfect", with several agents, a review loop or a green signal from everyone, or names agni-pariksha.
+description: Put an application through a trial by fire - a panel of perfectionist reviewer agents (UI/UX, code, robustness, plus security, performance, accessibility or docs when they apply) review it in parallel, every finding is fixed, then a perfectionist tester agent runs and breaks the whole thing, and the loop repeats (reviewers, fix, tester, fix) until every one of them gives a green signal on the same commit. Works for any kind of application - CLI, TUI, desktop GUI, website, web app, mobile app, API or service, library, browser extension. Use when the user asks to review, audit, harden, polish or test a tool or app "from every angle", "until it's perfect", with several agents, a review loop or a green signal from everyone, or names agni-pariksha; and as the door for any smaller review (a diff, security, a design doc, speed, looks), to pick the one right tool.
 ---
 
 # Agni-parīkṣā: a trial by fire
@@ -56,6 +56,18 @@ the UI); then **security** when it touches the network, credentials, other
 people's input or a shell; **performance** for long-running or interactive
 things; **a11y** for gui, web and mobile; **docs** when the tool has users
 other than its author. The user may add or drop lenses.
+
+**The specialist tools each lens hands its agent** (when they're installed;
+the stack's `security` and `design` packs carry them):
+
+| Lens | Tools |
+| --- | --- |
+| code | `/code-review`; `/ponytail-review` for what to cut |
+| security | `insecure-defaults`, `sharp-edges`, `static-analysis` (Semgrep, CodeQL), `supply-chain-risk-auditor` for dependencies, `differential-review` for a diff, `/security-review` |
+| performance | `vega` and its `scripts/scan.py`, with its baseline-first rule |
+| ui, a11y | `shilpa`'s gates: Hallmark `sloplint --render`, `/unslop:audit`, `impeccable` critique, `web-design-guidelines` |
+| docs, design docs | `/egm:egm-review` (reviewers with fresh context) |
+| legal (sign-ups, email, payments, uploads) | `vidhi` and its scanner |
 
 Spawn one agent per lens **in parallel, in one message**, read-only (they
 report; they never edit), with the prompt from `references/prompts.md`:
@@ -145,3 +157,17 @@ already said to.
 - Never weaken a test, a lint rule or a check to get a GREEN.
 - Never accept GREEN on a commit older than HEAD.
 - Never "fix" by deleting the feature that had the bug.
+
+## A smaller review: pick one tool, not all
+
+agni-pariksha is the door for reviews. When the user wants one review, not
+a trial by fire, route it instead of running everything:
+
+| Asked for | Use |
+| --- | --- |
+| review this diff / PR | `/code-review` (or `differential-review` when it touches auth, money or input handling) |
+| what can I delete, simplify this | `/ponytail-review` (or `/ponytail-audit` for the whole repo) |
+| is this secure | `/security-review`, then the security lens's tools for what it flags |
+| review my design doc / plan / spec | `/egm:egm-review` |
+| is it fast | `vega` |
+| does it look right | `shilpa`'s gates |
