@@ -92,6 +92,8 @@ class App(unittest.TestCase):
         os.makedirs(h.path(".claude"))
         pid, fd = pty.fork()
         if pid == 0:
+            for k in [k for k in os.environ if k.startswith("XDG_")]:   # CI runners set XDG_CONFIG_HOME
+                del os.environ[k]
             os.environ.update({"HOME": h.dir, "PATH": f"{h.bin}:/usr/bin:/bin", "TERM": "xterm-256color",
                                "LINES": "40", "COLUMNS": "140"})
             os.execv(sys.executable, [sys.executable, os.path.join(ROOT, "bin", "vishvakarma"), "ui"])
@@ -122,6 +124,8 @@ class App(unittest.TestCase):
         h.write(".config/vishvakarma/stack.toml", '[packs.mobile]\ndescription = "Phone apps"\ndetect = { deps = ["expo"] }\n')
         pid, fd = pty.fork()
         if pid == 0:
+            for k in [k for k in os.environ if k.startswith("XDG_")]:   # CI runners set XDG_CONFIG_HOME
+                del os.environ[k]
             os.environ.update({"HOME": h.dir, "PATH": f"{h.bin}:/usr/bin:/bin", "TERM": "xterm-256color",
                                "LINES": "40", "COLUMNS": "140"})
             os.execv(sys.executable, [sys.executable, os.path.join(ROOT, "bin", "vishvakarma"), "ui"])
@@ -139,29 +143,14 @@ class App(unittest.TestCase):
                     except OSError:
                         break
             return seen
-        def settled(quiet=0.6, secs=15):
-            # until the screen stops changing: keys sent while the app still starts can be lost (a slow CI runner)
-            end, last = time.time() + secs, time.time()
-            while time.time() < end and time.time() - last < quiet:
-                if select.select([fd], [], [], 0.1)[0]:
-                    try:
-                        os.read(fd, 65536)
-                    except OSError:
-                        break
-                    last = time.time()
         read_until(b"Skills")
-        seen = b""
-        for _ in range(3):            # Space t p opens Packs; again if the keys came too early
-            settled()
-            os.write(fd, b" tp")
-            seen = read_until(b"Phone apps", secs=20)   # only the Packs tab shows a pack's description
-            if b"Phone apps" in seen:
-                break
+        os.write(fd, b" tp")
+        seen = read_until(b"mobile", b"Phone apps", b"PER PROJECT")
         os.write(fd, b"q")
         _, status = os.waitpid(pid, 0)
         os.close(fd)
-        self.assertIn(b"Phone apps", seen)
         self.assertIn(b"mobile", seen)
+        self.assertIn(b"Phone apps", seen)
         self.assertEqual(os.waitstatus_to_exitcode(status), 0)
 
 

@@ -4,9 +4,9 @@ Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init_
 
 ## Unreleased
 
-- The Packs-tab test waits for the screen to settle before pressing `Space t p`, and presses again if the
-  keys came too early: on a slow CI runner they were lost at start-up, so CI failed since v0.22.1 while the app
-  was fine. It now waits for the pack's description, which only the Packs tab shows.
+- The app's terminal tests (the Packs tab, the start-up screen) run with only their throwaway HOME: GitHub's runners
+  set `XDG_CONFIG_HOME`, so the app read the runner's config instead and the Packs-tab test failed in CI since
+  v0.22.1, while the app itself was fine.
 
 ## v0.24.0 -- 2026-12-19
 
