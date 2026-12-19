@@ -2,6 +2,12 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## Unreleased
+
+- The Packs-tab test waits for the screen to settle before pressing `Space t p`, and presses again if the
+  keys came too early: on a slow CI runner they were lost at start-up, so CI failed since v0.22.1 while the app
+  was fine. It now waits for the pack's description, which only the Packs tab shows.
+
 ## v0.24.0 -- 2026-12-19
 
 - **Tools are checked, not just found:** `[tools.NAME]` takes `health` (a command that succeeds when the tool works),
