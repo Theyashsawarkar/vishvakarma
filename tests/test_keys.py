@@ -33,7 +33,8 @@ class Keys(unittest.TestCase):
         # a free letter) and means what the group says.
         meaning = {"  ": ("palette",), " ?": ("help",), " q": ("quit",), " t": ("tab:",), " f": ("search",),
                    " a": ("new",), " e": ("edit", "settings"), " d": ("takeback",), " r": ("reload", "sync"),
-                   " c": ("doctor", "test"), " m": ("toggle",), " y": ("copy",), " o": ("editfile", "folder")}
+                   " c": ("doctor", "test", "updates"), " m": ("toggle",), " y": ("copy",), " o": ("editfile", "folder"),
+                   " p": ("packtoggle", "use", "unuse")}
         for b in tui.BINDS:
             if b.seq.startswith(" ") and len(b.seq) > 1:
                 g = b.seq[:2]

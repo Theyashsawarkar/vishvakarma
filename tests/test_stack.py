@@ -235,5 +235,30 @@ class Stack(unittest.TestCase):
         self.assertNotIn("out of date", r.stdout)
 
 
+    def test_listing_rules_and_background_hooks(self):
+        h = self.h
+        h.write("rules/ui.md", "---\npaths: [\"**/*.tsx\"]\n---\nLabels above inputs.\n")
+        with open(h.path(".config/vishvakarma/stack.toml"), "a") as f:
+            f.write('\n[skills.alpha]\nlisting = "name-only"\n'
+                    '[skills."anthropic-skills:quiet"]\nlisting = "off"\n'
+                    f'[rules.ui]\nfile = "{h.path("rules/ui.md")}"\n'
+                    '[hooks.ping]\nevent = "Stop"\ncommand = "~/.local/bin/ping"\nasync = true\nif = "Bash(git *)"\n')
+        h.run_env("sync")
+        s = h.json(".claude/settings.json")
+        self.assertEqual(s["skillOverrides"], {"alpha": "name-only", "anthropic-skills:quiet": "off"})
+        self.assertEqual(os.path.realpath(h.path(".claude/rules/ui.md")), os.path.realpath(h.path("rules/ui.md")))
+        stop = s["hooks"]["Stop"][0]["hooks"][0]
+        self.assertIs(stop["async"], True)
+        self.assertEqual(stop["if"], "Bash(git *)")
+        # a different value of the user's wins; dropping them from the stack takes ours back
+        s["skillOverrides"]["mine"] = "off"
+        h.write(".claude/settings.json", json.dumps(s))
+        h.stack(BASE.replace("{up}", h.up))
+        h.run_env("sync")
+        s = h.json(".claude/settings.json")
+        self.assertEqual(s["skillOverrides"], {"mine": "off"})
+        self.assertFalse(os.path.lexists(h.path(".claude/rules/ui.md")))
+
+
 if __name__ == "__main__":
     unittest.main()

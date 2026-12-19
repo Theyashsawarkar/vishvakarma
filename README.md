@@ -127,12 +127,12 @@ agent asks first, and only `y` says yes.
 | `j` / `k` | Move down / up (counts work: `4j`) |
 | `gg` / `G` | First / last item (`5G`: the fifth) |
 | `Ctrl+d` / `Ctrl+u` | Half a page down / up |
-| `H` / `L` | Previous / next tab (`Tab`, `h` `l` and `1` `2` `3` work too, so a count starts at 4) |
-| `Enter` | Read the skill / test the tool / open the agent's folder |
+| `H` / `L` | Previous / next tab (`Tab`, `h` `l` and `1` `2` `3` work too, so a count starts at 4; Packs: `Space t p`) |
+| `Enter` | Read the skill / test the tool / open the agent's folder / list everything in the pack |
 | `e` | Edit the skill (one of Vayu's: your own copy first) |
-| `x` | Turn the skill or tool off for every agent, or back on (asks) |
+| `x` | Turn the skill or tool off for every agent, or back on; on Packs, the pack on or off in every session (asks) |
 | `dd` | Take back what vishvakarma added to the agent (asks) |
-| `yy` | Copy the path (a tool: its command) |
+| `yy` | Copy the path (a tool: its command; a pack: its name) |
 | `/` | Filter the list (`n` / `N`: next / previous match; `Esc` clears) |
 | `n` / `N` | Next / previous match |
 | `r` | Reload |
@@ -143,13 +143,15 @@ agent asks first, and only `y` says yes.
 | --- | --- |
 | `Space Space` | The palette: every action, by name |
 | `Space ?` / `Space q` | Every key / quit |
-| `Space t s` / `Space t t` / `Space t a` | The Skills / Tools / Agents tab |
+| `Space t s` / `Space t t` / `Space t a` / `Space t p` | The Skills / Tools / Agents / Packs tab |
 | `Space f f` | Filter the list |
 | `Space a s` | A new skill of your own, opened in your editor |
 | `Space e e` / `Space e c` | Edit the skill / its settings (`~/.config/vishvakarma/NAME.toml`, from its example) |
 | `Space d d` | Take back what vishvakarma added to the agent (asks) |
 | `Space r r` / `Space r s` | Reload / sync every agent |
-| `Space c d` / `Space c t` | Check: the doctor / test the tool |
+| `Space c d` / `Space c t` / `Space c u` | Check: the doctor / test the tool / the sources for updates (shows what each would bring in; moves nothing) |
+| `Space p u` / `Space p r` | Use the pack in the project the app was opened in / remove it from there (asks) |
+| `Space p x` | Turn the pack on or off in every session (asks) |
 | `Space m x` | Turn the skill or tool off or on (asks) |
 | `Space y y` | Copy the path |
 | `Space o e` / `Space o f` | Open SKILL.md in your editor / open the folder |
@@ -262,6 +264,14 @@ description = "Only when the design router names it."
 event = "PostToolUse"
 matcher = "Edit|Write"
 command = "~/.local/bin/check.sh"
+async = false                          # true: runs in the background, never holds up a turn
+# if = "Bash(git *)"                   # only spawn it when the tool call matches
+
+[skills.kathashilpa]                   # how a skill is listed (Claude Code's skillOverrides):
+listing = "name-only"                  # on, name-only, user-invocable-only or off; frees the listing budget
+
+[rules.ui]                             # a rule linked into ~/.claude/rules (its paths: frontmatter scopes it)
+file = "~/.local/share/vishvakarma.d/rules/ui.md"
 
 [claude]                               # settings.json keys kept set
 cleanupPeriodDays = 60
@@ -285,7 +295,9 @@ description_tokens = 9000              # doctor warns when always-on description
 Other tools add their part as a **fragment**, `~/.local/share/vishvakarma.d/<tool>.toml`,
 in the same form (Vayu's dotfiles declare their Claude Code hooks there); your
 stack.toml wins key by key. Why it works this way: ADRs [9](docs/adr/0009-a-declared-stack-with-a-lock.md),
-[10](docs/adr/0010-packs-per-project.md) and [11](docs/adr/0011-one-writer-and-fragments.md).
+[10](docs/adr/0010-packs-per-project.md), [11](docs/adr/0011-one-writer-and-fragments.md) and
+[12](docs/adr/0012-the-listing-budget.md). The app's **Packs** tab (`Space t p`) shows every pack and turns
+one on everywhere (`x`) or in the project you opened it in (`Space p u`); `Space c u` checks the sources for updates.
 
 ## Vayu's skills
 

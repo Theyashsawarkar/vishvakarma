@@ -280,6 +280,57 @@ def sync_settings_keys(settings: dict, ctx: Context, owned: list[str]) -> tuple[
     return changes, now
 
 
+def sync_listing(settings: dict, ctx: Context, owned: list[str]) -> tuple[list[str], list[str]]:
+    """How each declared skill is listed (Claude Code's skillOverrides): name-only or off frees the listing
+    budget for the skills that must trigger on their own. (changes, owned)"""
+    changes, now = [], []
+    table = settings.setdefault("skillOverrides", {})
+    for name, state in ctx.stack.listing.items():
+        if name in table and table[name] != state and name not in owned:
+            changes.append(f"skip listing {name}: settings.json has your own")
+            continue
+        now.append(name)
+        if table.get(name) != state:
+            changes.append(f"list {name} as {state}")
+            table[name] = state
+    for name in [n for n in owned if n not in ctx.stack.listing and n in table]:
+        changes.append(f"list {name} normally again")
+        del table[name]
+    if not table:
+        del settings["skillOverrides"]
+    return changes, now
+
+
+def sync_rules(rules_dir: str, ctx: Context, owned: list[str], dry: bool) -> tuple[list[str], list[str]]:
+    """Each declared rule linked into Claude Code's rules/ as NAME.md (its own `paths:` scopes it). (changes, owned)"""
+    changes, now = [], []
+    for name, src in ctx.stack.rules.items():
+        dst = os.path.join(rules_dir, f"{name}.md")
+        if not os.path.exists(src):
+            changes.append(f"skip rule {name}: {src} doesn't exist")
+            continue
+        now.append(name)
+        if os.path.islink(dst) and os.path.realpath(dst) == os.path.realpath(src):
+            continue
+        if os.path.lexists(dst) and name not in owned:
+            changes.append(f"skip rule {name}: {dst} is yours")
+            now.remove(name)
+            continue
+        changes.append(f"link rule {name}")
+        if not dry:
+            os.makedirs(rules_dir, exist_ok=True)
+            if os.path.lexists(dst):
+                os.unlink(dst)
+            os.symlink(src, dst)
+    for name in [n for n in owned if n not in now]:
+        dst = os.path.join(rules_dir, f"{name}.md")
+        if os.path.islink(dst):
+            changes.append(f"unlink rule {name}")
+            if not dry:
+                os.unlink(dst)
+    return changes, now
+
+
 # ------------------------------------------------------------------ agents
 
 class Agent:
@@ -362,13 +413,20 @@ class Claude(Agent):
                                               install=target == self.home)
             hc, out["hooks"] = sync_hooks(settings, ctx, owned.get("hooks", []))
             kc, out["settings"] = sync_settings_keys(settings, ctx, owned.get("settings", []))
-            more += pc + hc + kc
+            lc, out["listing"] = sync_listing(settings, ctx, owned.get("listing", []))
+            more += pc + hc + kc + lc
             if json.dumps(settings, sort_keys=True) != before and not dry:
                 write_json(settings_path, settings)
         else:
-            for k in ("plugins", "hooks", "settings"):
+            for k in ("plugins", "hooks", "settings", "listing"):
                 if owned.get(k):
                     out[k] = owned[k]
+        rules_dir = os.path.join(target, "rules")
+        if ctx.stack is not None and ctx.first(rules_dir):
+            rc, out["rules"] = sync_rules(rules_dir, ctx, owned.get("rules", []), dry)
+            more += rc
+        elif owned.get("rules"):
+            out["rules"] = owned["rules"]
         return changes + more, out
 
 

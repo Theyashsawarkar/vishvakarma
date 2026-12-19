@@ -11,9 +11,12 @@ Sections (all optional):
     [sources.NAME]      repo (owner/name, URL or path), skills = ["path/in/repo", ...], pack, setup (a command)
     [plugins."id@mp"]   repo (the marketplace's GitHub repo), pack, options = {...}
     [servers.NAME]      as in mcp.toml, plus url = "https://..." for a remote server, and pack
-    [skills.NAME]       pack (for a Vayu skill or one of yours; default "core")
+    [skills.NAME]       pack (for a Vayu skill or one of yours; default "core"), listing ("on", "name-only",
+                        "user-invocable-only" or "off": Claude Code's skillOverrides; any skill, a plugin's too)
+    [rules.NAME]        file: a Markdown rule linked into Claude Code's rules/ (its `paths:` frontmatter scopes it)
     [overrides.NAME]    description: replaces a skill's description without forking it
-    [hooks.NAME]        event, command, matcher, timeout, status (Claude Code hooks)
+    [hooks.NAME]        event, command, matcher, timeout, status, async (runs in the background), if (a permission
+                        rule like "Bash(git *)": the hook only runs when it matches)
     [claude]            settings.json keys to keep set (cleanupPeriodDays, statusLine, ...)
     [tools.NAME]        check (a command that succeeds when installed), install
     [budget]            description_tokens: doctor warns when the always-on skills cost more
@@ -134,11 +137,17 @@ class Hook:
     matcher: str = ""
     timeout: int | None = None
     status: str = ""
+    background: bool = False
+    condition: str = ""
 
     def entry(self) -> dict:
         h = {"type": "command", "command": self.command}
+        if self.condition:
+            h["if"] = self.condition
         if self.timeout:
             h["timeout"] = self.timeout
+        if self.background:
+            h["async"] = True
         if self.status:
             h["statusMessage"] = self.status
         e = {"hooks": [h]}
@@ -170,6 +179,8 @@ class Stack:
     overrides: dict[str, str]
     hooks: list[Hook]
     claude: dict
+    listing: dict[str, str]
+    rules: dict[str, str]
     tools: list[Tool]
     budget: int
 
@@ -188,8 +199,13 @@ def load() -> Stack:
                for n, s in (d.get("sources") or {}).items() if s.get("repo") and s.get("enabled", True)]
     plugins = [Plugin(i, p.get("repo", ""), p.get("pack", CORE), p.get("options") or {})
                for i, p in (d.get("plugins") or {}).items() if p.get("enabled", True)]
-    hooks = [Hook(n, h["event"], h["command"], h.get("matcher", ""), h.get("timeout"), h.get("status", ""))
+    hooks = [Hook(n, h["event"], h["command"], h.get("matcher", ""), h.get("timeout"), h.get("status", ""),
+                  bool(h.get("async", False)), h.get("if", ""))
              for n, h in (d.get("hooks") or {}).items() if h.get("event") and h.get("command") and h.get("enabled", True)]
+    listing = {n: str(v["listing"]) for n, v in (d.get("skills") or {}).items()
+               if v.get("listing") in ("on", "name-only", "user-invocable-only", "off")}
+    rules = {n: os.path.expanduser(str(r["file"])) for n, r in (d.get("rules") or {}).items()
+             if r.get("file") and r.get("enabled", True)}
     tools = [Tool(n, t["check"], t.get("install", "")) for n, t in (d.get("tools") or {}).items() if t.get("check")]
     skill_packs = {n: s.get("pack", CORE) for n, s in (d.get("skills") or {}).items()}
     for s in sources:
@@ -197,7 +213,8 @@ def load() -> Stack:
             skill_packs.setdefault(skill_folder_name(s, sub), s.pack)
     return Stack(packs, sources, plugins, d.get("servers") or {}, skill_packs,
                  {n: o["description"] for n, o in (d.get("overrides") or {}).items() if o.get("description")},
-                 hooks, d.get("claude") or {}, tools, int((d.get("budget") or {}).get("description_tokens", 0)))
+                 hooks, d.get("claude") or {}, listing, rules, tools,
+                 int((d.get("budget") or {}).get("description_tokens", 0)))
 
 
 def skill_folder_name(src: Source, sub: str) -> str:

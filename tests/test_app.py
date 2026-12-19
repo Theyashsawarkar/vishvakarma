@@ -116,5 +116,39 @@ class App(unittest.TestCase):
         self.assertEqual(os.waitstatus_to_exitcode(status), 0)
 
 
+    def test_packs_tab(self):
+        h = Home()
+        os.makedirs(h.path(".claude"))
+        h.write(".config/vishvakarma/stack.toml", '[packs.mobile]\ndescription = "Phone apps"\ndetect = { deps = ["expo"] }\n')
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.environ.update({"HOME": h.dir, "PATH": f"{h.bin}:/usr/bin:/bin", "TERM": "xterm-256color",
+                               "LINES": "40", "COLUMNS": "140"})
+            os.execv(sys.executable, [sys.executable, os.path.join(ROOT, "bin", "vishvakarma"), "ui"])
+        import fcntl
+        import struct
+        import termios
+        fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 140, 0, 0))
+
+        def read_until(*needles, secs=10):
+            seen, end = b"", time.time() + secs
+            while time.time() < end and not all(n in seen for n in needles):
+                if select.select([fd], [], [], 0.3)[0]:
+                    try:
+                        seen += os.read(fd, 65536)
+                    except OSError:
+                        break
+            return seen
+        read_until(b"Skills")
+        os.write(fd, b" tp")
+        seen = read_until(b"mobile", b"Phone apps", b"PER PROJECT")
+        os.write(fd, b"q")
+        _, status = os.waitpid(pid, 0)
+        os.close(fd)
+        self.assertIn(b"mobile", seen)
+        self.assertIn(b"Phone apps", seen)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

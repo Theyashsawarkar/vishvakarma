@@ -139,7 +139,7 @@ def sync(dry: bool = False, take_back: bool = False, only: str | None = None) ->
             out.append(r)
     w = wanted(write=not dry)
     sk, sv = ([], []) if take_back else (w.skills, w.servers)
-    empty = st.Stack({}, [], [], {}, {}, {}, [], {}, [], 0)
+    empty = st.Stack({}, [], [], {}, {}, {}, [], {}, {}, {}, [], 0)
     ctx = Context(empty if take_back else w.stack, w.everywhere)
     state = load_state()
     for t in targets():
@@ -348,7 +348,8 @@ def stack_checks(w: Wanted) -> tuple[list[str], list[str]]:
             if loose:
                 notes.append(f"not managed by vishvakarma in {short(agent_dir)}: " + ", ".join(loose))
     if w.stack.budget:
-        chars = sum(len(s.description) for s in w.skills) + plugin_skill_chars(claude.home, enabled)
+        listed = [s for s in w.skills if w.stack.listing.get(s.name, "on") == "on"]   # name-only/off: no description
+        chars = sum(len(s.description) for s in listed) + plugin_skill_chars(claude.home, enabled)
         tokens = chars // 4
         line = f"always-on skill descriptions ≈ {tokens} tokens (budget {w.stack.budget})"
         (problems if tokens > w.stack.budget else notes).append(line)

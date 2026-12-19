@@ -2,6 +2,22 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.20.0 -- 2026-12-19
+
+Made from measurements (`claude -p /skill-doctor`, `ccusage`) and Claude Code's documented settings (ADR 12):
+
+- **Listing**: `[skills.NAME] listing = "name-only" | "user-invocable-only" | "off" | "on"` writes Claude Code's
+  `skillOverrides` (a skill of yours, a source's, or one synced from claude.ai). The listing has a budget (1% of the
+  context window) and drops the least-used skills' descriptions past it: on this machine vega, vidhi and visualize
+  had lost theirs; skills called by name now list by name only, and the doors keep their descriptions.
+- **Rules**: `[rules.NAME] file = ...` links a Markdown rule into each Claude Code profile's `rules/`; its `paths:`
+  frontmatter loads it only when matching files are touched.
+- **Hooks**: `async = true` (runs in the background) and `if = "Bash(...)"` (spawned only when it matches).
+- **The app** gains a **Packs** tab: every pack, where it's on, what it holds; `x` on everywhere, `Space p u` / `Space p r`
+  in the project the app was opened in, `Space c u` checks the sources for updates without moving anything. The Skills
+  tab shows a per-project skill's pack and its projects, and sources and projects no longer count as agents.
+- Doctor's budget leaves out skills listed by name only.
+
 ## v0.19.0 -- 2026-12-19
 
 **The stack**: vishvakarma now owns the whole agent setup, declared in files you keep in git (ADRs 9-11).

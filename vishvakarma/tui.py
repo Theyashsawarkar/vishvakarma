@@ -23,6 +23,7 @@ import threading
 import time
 
 from . import ops, theme
+from . import stack as st
 from .agents import ALL
 from .keys import GROUPS, Bind, Keymap, Machine, annotations, fuzzy, help_rows, palette_rows, spell
 from .store import NAME_RE, config_dir, set_off
@@ -36,9 +37,10 @@ from .store import NAME_RE, config_dir, set_off
 # keybind: Vishvakarma/app:normal | Ctrl+u | Scroll half a page up
 # keybind: Vishvakarma/app:normal | H | Switch to the previous tab
 # keybind: Vishvakarma/app:normal | L | Switch to the next tab
-# keybind: Vishvakarma/app:normal | Enter | Open the skill to read (a tool: test it; an agent: its folder)
+# keybind: Vishvakarma/app:normal | Enter | Open the skill to read (a tool: test it; an agent: its folder; a pack: everything in it)
 # keybind: Vishvakarma/app:normal | e | Edit the skill in your editor (Vayu's: your own copy)
 # keybind: Vishvakarma/app:normal | x | Toggle the skill or tool off / on for every agent (asks)
+# keybind: Vishvakarma/app:normal | x | Toggle the pack on / off in every session (asks)
 # keybind: Vishvakarma/app:normal | d d | Take back what vishvakarma added to the agent (asks)
 # keybind: Vishvakarma/app:normal | y y | Copy the path (a tool: its command)
 # keybind: Vishvakarma/app:normal | / | Search the list (n / N: next / previous match)
@@ -53,6 +55,7 @@ from .store import NAME_RE, config_dir, set_off
 # keybind: Vishvakarma/app:normal | Space t s | Switch to the Skills tab
 # keybind: Vishvakarma/app:normal | Space t t | Switch to the Tools tab
 # keybind: Vishvakarma/app:normal | Space t a | Switch to the Agents tab
+# keybind: Vishvakarma/app:normal | Space t p | Switch to the Packs tab
 # keybind: Vishvakarma/app:normal | Space f f | Search the list
 # keybind: Vishvakarma/app:normal | Space a s | Add a skill of your own (asks its name)
 # keybind: Vishvakarma/app:normal | Space e e | Edit the skill in your editor (Vayu's: your own copy)
@@ -62,6 +65,10 @@ from .store import NAME_RE, config_dir, set_off
 # keybind: Vishvakarma/app:normal | Space r s | Update every agent now (a sync)
 # keybind: Vishvakarma/app:normal | Space c d | Run doctor (check every agent has everything)
 # keybind: Vishvakarma/app:normal | Space c t | Run a test of the tool (start it, list its tools)
+# keybind: Vishvakarma/app:normal | Space c u | Show what each source's update would bring in (moves nothing)
+# keybind: Vishvakarma/app:normal | Space p u | Add the pack to the project the app was opened in (asks)
+# keybind: Vishvakarma/app:normal | Space p r | Take the pack out of the project the app was opened in (asks)
+# keybind: Vishvakarma/app:normal | Space p x | Toggle the pack on / off in every session (asks)
 # keybind: Vishvakarma/app:normal | Space m x | Toggle the skill or tool off / on for every agent (asks)
 # keybind: Vishvakarma/app:normal | Space y y | Copy the path (a tool: its command)
 # keybind: Vishvakarma/app:normal | Space o e | Open the skill's SKILL.md in your editor
@@ -78,14 +85,15 @@ from .store import NAME_RE, config_dir, set_off
 # keybind-group: Vishvakarma/app:normal | Space f | Find
 # keybind-group: Vishvakarma/app:normal | Space m | Mark
 # keybind-group: Vishvakarma/app:normal | Space o | Open
+# keybind-group: Vishvakarma/app:normal | Space p | Pack
 # keybind-group: Vishvakarma/app:normal | Space r | Refresh
 # keybind-group: Vishvakarma/app:normal | Space t | Tabs
 # keybind-group: Vishvakarma/app:normal | Space y | Copy
 # --- end keybindings ---
 
-TABS = ["skills", "tools", "agents"]
-SK, TL, AG = "skills", "tools", "agents"
-OWN_GROUPS = {" c": "check"}   # c is a free letter: vishvakarma's own group
+TABS = ["skills", "tools", "agents", "packs"]
+SK, TL, AG, PK = "skills", "tools", "agents", "packs"
+OWN_GROUPS = {" c": "check", " p": "pack"}   # c and p are free letters: vishvakarma's own groups
 
 
 def B(seq, action, desc="", when=None, mode="normal", hidden=False):
@@ -111,9 +119,10 @@ BINDS = [
     B("<Right>", "tab:1", hidden=True), B("<Left>", "tab:-1", hidden=True),
     B("1", "tab:skills", hidden=True), B("2", "tab:tools", hidden=True), B("3", "tab:agents", hidden=True),
     # what's selected
-    B("<CR>", "open", "Open the skill to read (a tool: test it; an agent: its folder)"),
+    B("<CR>", "open", "Open the skill to read (a tool: test it; an agent: its folder; a pack: everything in it)"),
     B("e", "edit", "Edit the skill in your editor (Vayu's: your own copy)", SK),
     B("x", "toggle", "Toggle the skill or tool off / on for every agent (asks)", {SK, TL}),
+    B("x", "packtoggle", "Toggle the pack on / off in every session (asks)", PK),
     B("dd", "takeback", "Take back what vishvakarma added to the agent (asks)", AG),
     B("yy", "copy", "Copy the path (a tool: its command)"),
     B("/", "search", "Search the list (n / N: next / previous match)"),
@@ -136,7 +145,9 @@ BINDS = [
     B(" ts", "tab:skills", "Switch to the Skills tab"),
     B(" tt", "tab:tools", "Switch to the Tools tab"),
     B(" ta", "tab:agents", "Switch to the Agents tab"),
+    B(" tp", "tab:packs", "Switch to the Packs tab"),
     B(" t1", "tab:skills", hidden=True), B(" t2", "tab:tools", hidden=True), B(" t3", "tab:agents", hidden=True),
+    B(" t4", "tab:packs", hidden=True),
     B(" ff", "search", "Search the list"),
     B(" as", "new", "Add a skill of your own (asks its name)"),
     B(" ee", "edit", "Edit the skill in your editor (Vayu's: your own copy)", SK),
@@ -146,6 +157,10 @@ BINDS = [
     B(" rs", "sync", "Update every agent now (a sync)"),
     B(" cd", "doctor", "Run doctor (check every agent has everything)"),
     B(" ct", "test", "Run a test of the tool (start it, list its tools)", TL),
+    B(" cu", "updates", "Show what each source's update would bring in (moves nothing)"),
+    B(" pu", "use", "Add the pack to the project the app was opened in (asks)", PK),
+    B(" pr", "unuse", "Take the pack out of the project the app was opened in (asks)", PK),
+    B(" px", "packtoggle", "Toggle the pack on / off in every session (asks)", PK),
     B(" mx", "toggle", "Toggle the skill or tool off / on for every agent (asks)", {SK, TL}),
     B(" yy", "copy", "Copy the path (a tool: its command)"),
     B(" oe", "editfile", "Open the skill's SKILL.md in your editor", SK),
@@ -244,14 +259,20 @@ class App:
         self.busy = ""        # what runs in the background
         self.toast_msg, self.toast_at, self.toast_kind = "", 0.0, "ok"
         self.lock = threading.Lock()
+        root = st.project_root(os.getcwd())
+        self.project = root if os.path.exists(os.path.join(root, ".git")) else None   # where Space p u acts
         self.init_colors()
         self.reload()
 
     # ---------------------------------------------------------------- data
     def reload(self):
         results, w = ops.sync(dry=True)
+        agents = {a.key for a in ALL}
         with self.lock:
-            self.w, self.results, self.state = w, results, ops.load_state()
+            # Sources and projects come back from a sync too; the lists here are about agents.
+            self.w, self.state = w, ops.load_state()
+            self.results = [r for r in results if r.target.agent.key in agents]
+            self.others = [r for r in results if r.target.agent.key not in agents]
             self.absent = [a for a in ALL if not a.present()]
             self.synced = ops.synced_at()
 
@@ -280,8 +301,20 @@ class App:
             return items + ([None] if not f else [])   # None: the "+ new skill" row
         if self.tab == "tools":
             return [s for s in self.w.all_servers if f in (s.name + " " + s.description).lower()]
+        if self.tab == "packs":
+            packs = sorted(self.w.stack.packs.values(), key=lambda p: (p.name != "core", not p.always, p.name))
+            return [p for p in packs if f in (p.name + " " + p.description).lower()]
         items = list(self.results) + list(self.absent)
         return [i for i in items if f in (self.label(i) + " " + self.where(i)).lower()]
+
+    def pack_contents(self, name):
+        """(skills, plugin ids, servers) in a pack."""
+        return ([s.name for s in self.w.all_skills if s.pack == name],
+                [p.id for p in self.w.stack.plugins if p.pack == name],
+                [s.name for s in self.w.all_servers if s.pack == name])
+
+    def pack_projects(self, name):
+        return [root for root, v in self.state.get("projects", {}).items() if name in v.get("packs", [])]
 
     def label(self, i):
         return i.target.agent.label if isinstance(i, ops.Result) else i.label
@@ -421,7 +454,8 @@ class App:
         x = self.put(1, 2, "vishvakarma", self.a("yellow", True))
         x = self.put(1, x + 1, "विश्वकर्मा", self.a("dim")) + 3
         counts = {"skills": len(self.w.all_skills), "tools": len(self.w.all_servers),
-                  "agents": len([r for r in self.results if r.target.agent.key != "agents"])}
+                  "agents": len([r for r in self.results if r.target.agent.key != "agents"]),
+                  "packs": len(self.w.stack.packs)}
         for tab in TABS:
             label = f"{tab.capitalize()}  {counts[tab]}"
             if tab == self.tab:
@@ -429,7 +463,7 @@ class App:
             else:
                 x = self.put(1, x + 1, tab.capitalize(), self.a("sub"))
                 x = self.put(1, x + 2, str(counts[tab]), self.a("dim")) + 3
-        pending = sum(1 for r in self.results if r.pending or r.error)
+        pending = sum(1 for r in self.results + self.others if r.pending or r.error)
         if self.busy:
             state = [(f"⟳ {self.busy}…", "teal")]
         elif pending:
@@ -448,12 +482,14 @@ class App:
     # ---- left: the list
     COLS = {"skills": (("skill", 16), ("from", 8), ("agents", 9), ("what it does", 0)),
             "tools": (("tool", 12), ("command", 16), ("agents", 9), ("what it gives agents", 0)),
-            "agents": (("", 3), ("agent", 14), ("where", 24), ("state", 0))}
+            "agents": (("", 3), ("agent", 14), ("where", 24), ("state", 0)),
+            "packs": (("pack", 12), ("where", 18), ("holds", 24), ("what it's for", 0))}
 
     def draw_list(self, y, x, h, w):
         rows = self.rows()
-        names = {"skills": "skills", "tools": "tools", "agents": "agents"}
-        sub = {"skills": "in every agent", "tools": "MCP servers", "agents": "found on this machine"}[self.tab]
+        names = {"skills": "skills", "tools": "tools", "agents": "agents", "packs": "packs"}
+        sub = {"skills": "in every agent", "tools": "MCP servers", "agents": "found on this machine",
+               "packs": "everywhere, or per project"}[self.tab]
         title = [("◆ ", "yellow"), (names[self.tab], "yellow"), (f" · {sub}", "dim")]
         if self.filter:
             title += [(f" · /{self.filter}", "sky")]
@@ -488,9 +524,12 @@ class App:
                 return [("+ new skill", "dim"), ("", "dim"), ("", "dim"), ("Space a s starts one in ~/.config/vishvakarma/skills", "dim")]
             off = item.name in self.w.off["skills"]
             n = sum(self.has_skill(r, item.name) for r in self.results)
+            if not item.problems and not off and item.pack not in self.w.everywhere:
+                return [(item.name, "yellow"), (item.origin, "sky"), (f"◇ {item.pack}", "sky"), (item.description, "dim")]
             agents = ("✗ broken", "red") if item.problems else ("off", "dim") if off else \
                 (f"● {n}/{len(self.results)}", "green" if n == len(self.results) else "peach")
-            return [(item.name, "dim" if off else "yellow"), (item.origin, "mauve" if item.origin == "vayu" else "teal"),
+            return [(item.name, "dim" if off else "yellow"),
+                    (item.origin, "mauve" if item.origin == "vayu" else "sky" if item.origin == "stack" else "teal"),
                     agents, (item.description, "dim")]
         if self.tab == "tools":
             off = item.name in self.w.off["servers"]
@@ -500,6 +539,14 @@ class App:
                 (f"● {n}/{len(tt)}", "green" if n == len(tt) else "peach")
             return [(item.name, "dim" if off else "yellow"), (f"{item.command} {' '.join(item.args)}", "dim"), agents,
                     (item.description, "dim")]
+        if self.tab == "packs":
+            sk, pl, sv = self.pack_contents(item.name)
+            projects = self.pack_projects(item.name)
+            where = ("everywhere", "green") if item.name in self.w.everywhere else \
+                (f"{len(projects)} project(s)", "sky") if projects else ("off", "dim")
+            holds = ", ".join(f"{n} {k if n != 1 else k[:-1]}" for n, k in ((len(sk), "skills"), (len(pl), "plugins"),
+                                                                            (len(sv), "servers")) if n)
+            return [(item.name, "yellow"), where, (holds or "empty", "text" if holds else "dim"), (item.description, "dim")]
         if isinstance(item, ops.Result):
             if item.error:
                 return [("✗", "red"), (self.label(item), "text"), (self.where(item), "dim"), (item.error, "red")]
@@ -518,6 +565,8 @@ class App:
             self.side_skill(item, y, x, h, w, cx, cw, bottom)
         elif self.tab == "tools":
             self.side_tool(item, y, x, h, w, cx, cw, bottom)
+        elif self.tab == "packs":
+            self.side_pack(item, y, x, h, w, cx, cw, bottom)
         else:
             self.side_agent(item, y, x, h, w, cx, cw, bottom)
 
@@ -548,6 +597,14 @@ class App:
         yy = self.wrap(y + 3, cx, cw, s.description, self.a("sub"), bottom)
         for p in s.problems:
             yy = self.wrap(yy, cx, cw, "✗ " + p, self.a("red"), bottom)
+        if s.pack not in self.w.everywhere:
+            yy = self.section(yy + 1, cx, cw, f"pack {s.pack}: per project")
+            for root in self.pack_projects(s.pack) or []:
+                self.put(yy, cx, "✓ " + ops.short(root), self.a("sky"), cw)
+                yy += 1
+            if not self.pack_projects(s.pack):
+                self.put(yy, cx, "– no project uses it yet (vishvakarma use in one)", self.a("dim"), cw)
+                yy += 1
         yy = self.section(yy + 1, cx, cw, "in agents")
         for r in self.results:
             if yy >= bottom - 7:
@@ -599,6 +656,48 @@ class App:
             yy += 1
         self.keys_block(yy + 1, cx, cw, bottom, [("Space c t", "test: start it and list its tools"),
                                                  ("x", ("turn on" if off else "turn off") + " for every agent")])
+
+    def side_pack(self, p, y, x, h, w, cx, cw, bottom):
+        if p is None:
+            self.box(y, x, h, w, [("packs", "yellow")])
+            self.wrap(y + 2, cx, cw, "No packs: declare them in ~/.config/vishvakarma/stack.toml ([packs.NAME]).", self.a("sub"), bottom)
+            return
+        every = p.name in self.w.everywhere
+        projects = self.pack_projects(p.name)
+        self.box(y, x, h, w, [(p.name, "yellow"), (" · pack", "dim")])
+        hx = self.put(y + 1, cx, p.name, self.a("text", True)) + 1
+        self.chip(y + 1, hx, "EVERYWHERE" if every else "PER PROJECT", "chip_green" if every else "chip_sky")
+        yy = self.wrap(y + 3, cx, cw, p.description or "(no description)", self.a("sub"), bottom)
+        sk, pl, sv = self.pack_contents(p.name)
+        yy = self.section(yy + 1, cx, cw, "holds")
+        for label, names in (("skills", sk), ("plugins", pl), ("servers", sv)):
+            if names and yy < bottom - 8:
+                self.put(yy, cx, label, self.a("dim"))
+                yy = self.wrap(yy, cx + 10, cw - 10, ", ".join(names), self.a("text"), bottom - 8)
+        if not (sk or pl or sv):
+            self.put(yy, cx, "nothing yet", self.a("dim"))
+            yy += 1
+        yy = self.section(yy + 1, cx, cw, "on in")
+        if every:
+            self.put(yy, cx, "✓ every session, every agent", self.a("green"), cw)
+            yy += 1
+        for root in projects:
+            if yy >= bottom - 6:
+                break
+            self.put(yy, cx, "✓ " + ops.short(root), self.a("sky"), cw)
+            yy += 1
+        if not every and not projects:
+            self.put(yy, cx, "– nowhere yet", self.a("dim"))
+            yy += 1
+        if p.deps or p.files:
+            self.put(yy, cx, "detects", self.a("dim"))
+            self.put(yy, cx + 10, ", ".join(p.deps + p.files), self.a("text"), cw - 10)
+            yy += 1
+        here = ops.short(self.project) if self.project else "(open the app inside a project)"
+        keys = [("Enter", "everything in it"), ("x", ("turn off" if every else "turn on") + " everywhere")]
+        if not every and p.name != "core":
+            keys += [("Space p u", f"use it in {here}"), ("Space p r", f"remove it from {here}")]
+        self.keys_block(yy + 1, cx, cw, bottom, keys)
 
     def side_agent(self, item, y, x, h, w, cx, cw, bottom):
         if item is None:
@@ -656,7 +755,8 @@ class App:
             self.put(y, x + 2, self.toast_msg, self.a({"ok": "green", "warn": "peach", "err": "red", "info": "sky"}[self.toast_kind]))
             return
         hints = {"skills": [("Enter", "read"), ("e", "edit"), ("x", "on/off"), ("Space a s", "new")],
-                 "tools": [("Enter", "test"), ("x", "on/off")], "agents": [("Enter", "open"), ("dd", "take back")]}[self.tab]
+                 "tools": [("Enter", "test"), ("x", "on/off")], "agents": [("Enter", "open"), ("dd", "take back")],
+                 "packs": [("Enter", "contents"), ("x", "everywhere"), ("Space p u", "use here")]}[self.tab]
         hx = x + 2
         for k, label in [("H L", "tabs"), *hints, ("Space", "leader"), ("?", "keys"), ("q", "quit")]:
             if hx + len(k) + len(label) + 4 > w - 2:
@@ -836,6 +936,72 @@ class App:
             self.background("syncing every agent", lambda: ops.sync(), done)
         self.ask(f"Turn {item.name} {'off: take it out of' if now_off else 'back on in'} every agent?", yes)
 
+    def act_pack_toggle(self, p):
+        if p is None:
+            return
+        if p.name == "core":
+            return self.toast("core is always on: it's what every session needs", "warn")
+        on = p.name not in self.w.everywhere
+
+        def done(res):
+            if isinstance(res, Exception):
+                return self.toast(str(res), "err")
+            self.toast(f"pack {p.name} on everywhere" if on else f"pack {p.name} off everywhere: projects can still use it",
+                       "ok" if on else "warn")
+
+        def yes():
+            st.set_everywhere(p.name, on)
+            self.background("syncing every agent", lambda: ops.sync(), done)
+        self.ask(f"Turn pack {p.name} {'on in every session' if on else 'off everywhere (projects that use it keep it)'}?", yes)
+
+    def act_use(self, p, on):
+        if p is None:
+            return
+        if not self.project:
+            return self.toast("open vishvakarma ui inside a project (a git repo) to use a pack there", "warn")
+        if p.name in self.w.everywhere:
+            return self.toast(f"{p.name} is already on everywhere", "info")
+        where = ops.short(self.project)
+
+        def done(res):
+            if isinstance(res, Exception):
+                return self.toast(str(res), "err")
+            changes, packs = res
+            self.toast(f"{where}: {', '.join(packs) or 'no packs'} ({len(changes)} change(s))", "ok")
+
+        def yes():
+            self.background(f"{'using' if on else 'removing'} {p.name} in {where}",
+                            lambda: ops.use(self.project, [p.name] if on else [], [] if on else [p.name], False), done)
+        self.ask(f"{'Use' if on else 'Remove'} pack {p.name} {'in' if on else 'from'} {where}?", yes)
+
+    def act_updates(self):
+        def work():
+            lines = []
+            lock = st.read_lock().get("sources", {})
+            for src in st.load().sources:
+                try:
+                    old = (lock.get(src.name) or {}).get("commit") or st.head(src)
+                    new = st.upstream(src)
+                except OSError as e:
+                    lines.append((f"✗ {src.name}: {e}", "red"))
+                    continue
+                if new == old:
+                    lines.append((f"✓ {src.name}: up to date ({old[:9]})", "green"))
+                    continue
+                v = st.vet(src.dir, old, new)
+                head_, *rest = v.report().splitlines()
+                lines.append((f"→ {src.name}: {head_}", "peach"))
+                lines += [(r, "peach" if "!" in r else "dim") for r in rest]
+            lines.append(("", "dim"))
+            lines.append(("Nothing moved. To take one: vishvakarma update NAME, read it, accept.", "dim"))
+            return lines
+
+        def done(res):
+            if isinstance(res, Exception):
+                return self.toast(f"checking failed: {res}", "err")
+            self.overlay = ("updates (nothing moved)", res)
+        self.background("checking the sources for updates", work, done)
+
     def act_take_back(self, item):
         if not isinstance(item, ops.Result):
             return
@@ -902,6 +1068,16 @@ class App:
             return self.outside([os.environ.get("PAGER") or "less", item.file])
         if self.tab == "tools":
             return self.act_test(item)
+        if self.tab == "packs":
+            if item is None:
+                return
+            sk, pl, sv = self.pack_contents(item.name)
+            lines = [(item.description or item.name, "sub"), ("", "dim")]
+            for label, names in (("skills", sk), ("plugins", pl), ("servers", sv)):
+                lines.append((f"{label} ({len(names)})", "dim"))
+                lines += [("  " + n, "text") for n in names] or [("  none", "dim")]
+            self.overlay = (f"pack {item.name}", lines)
+            return
         if isinstance(item, ops.Result):
             path = item.target.path
             opener = shutil.which("xdg-open")
@@ -912,7 +1088,9 @@ class App:
     def act_copy(self, item):
         if item is None:
             return
-        if self.tab == "skills":
+        if self.tab == "packs":
+            text = item.name
+        elif self.tab == "skills":
             text = item.path
         elif self.tab == "tools":
             text = f"{item.command} {' '.join(item.args)}".strip()
@@ -1087,6 +1265,14 @@ class App:
             self.act_folder(item)
         elif verb == "toggle":
             self.act_toggle(item)
+        elif verb == "packtoggle":
+            self.act_pack_toggle(item)
+        elif verb == "use":
+            self.act_use(item, True)
+        elif verb == "unuse":
+            self.act_use(item, False)
+        elif verb == "updates":
+            self.act_updates()
         elif verb == "takeback":
             self.act_take_back(item)
         elif verb == "copy":
