@@ -227,10 +227,70 @@ enabled = false                      # leave one of Vayu's out
 
 Only servers whose command is installed are registered.
 
+## The stack: everything else, declared and pinned
+
+Third-party skills, Claude Code plugins, remote MCP servers, hooks, settings
+and the tools they need go in `~/.config/vishvakarma/stack.toml`; keep that
+folder in a git repo of your own (it's private: it may name your projects).
+`vishvakarma sync` makes the agents match it; `stack.lock` beside it pins
+every source to a commit.
+
+```toml
+[packs.mobile]                         # core is always on; "always" packs too; the rest per project
+description = "Expo and React Native apps"
+detect = { deps = ["expo", "react-native"] }
+
+[sources.callstack]                    # skills from a git repo, pinned in stack.lock
+repo = "callstackincubator/agent-skills"
+skills = ["skills/react-native-best-practices"]
+pack = "mobile"
+
+[plugins."expo@claude-plugins-official"]   # a Claude Code plugin
+pack = "mobile"
+
+[plugins."ponytail@ponytail"]
+repo = "DietrichGebert/ponytail"       # its marketplace
+options = { ledger = true }
+
+[servers.21st]                         # a remote MCP server
+url = "https://21st.dev/api/mcp"
+
+[overrides.some-skill]                 # a calmer description, without forking the skill
+description = "Only when the design router names it."
+
+[hooks.check]                          # a Claude Code hook
+event = "PostToolUse"
+matcher = "Edit|Write"
+command = "~/.local/bin/check.sh"
+
+[claude]                               # settings.json keys kept set
+cleanupPeriodDays = 60
+
+[tools.agent-reach]                    # a CLI a skill needs: doctor checks it
+check = "agent-reach version"
+install = "uv tool install …"
+
+[budget]
+description_tokens = 9000              # doctor warns when always-on descriptions cost more
+```
+
+| Command | What it does |
+| --- | --- |
+| `vishvakarma update [NAME]` | fetch upstream, show what the change brings in (hooks, MCP servers, install scripts, shell pipes, binaries, network calls), move the pin only when you accept (`-y` after reading) |
+| `vishvakarma packs` | every pack, what's in it, where it's on, and which this project would use |
+| `vishvakarma pack NAME on\|off` | a pack in every session, or not |
+| `vishvakarma use [PACK...]` | packs in this project only (no names: by its dependencies; `--off PACK`): skills in `.claude/skills`, plugins in `.claude/settings.local.json`, all kept out of git by `.git/info/exclude` |
+| `vishvakarma tools [--install]` | the CLIs the stack needs |
+
+Other tools add their part as a **fragment**, `~/.local/share/vishvakarma.d/<tool>.toml`,
+in the same form (Vayu's dotfiles declare their Claude Code hooks there); your
+stack.toml wins key by key. Why it works this way: ADRs [9](docs/adr/0009-a-declared-stack-with-a-lock.md),
+[10](docs/adr/0010-packs-per-project.md) and [11](docs/adr/0011-one-writer-and-fragments.md).
+
 ## Vayu's skills
 
 <!-- skills: written by scripts/site.py from skills/ -->
-22 skills, each with its full instructions on the [Skills page](https://theyashsawarkar.github.io/vishvakarma/skills/):
+26 skills, each with its full instructions on the [Skills page](https://theyashsawarkar.github.io/vishvakarma/skills/):
 
 | Skill | What it does, and when an agent uses it |
 |---|---|
@@ -243,6 +303,7 @@ Only servers whose command is installed are registered.
 | [`ekatva`](skills/ekatva/SKILL.md) | Use the user's Android phone from the laptop through ekatva (tools mcp__ekatva__*) - its status, ringing or locking it, reading and sending SMS, placing and ending calls, its clipboard, browsing and reading its files, installing an APK you built and reading its logs, calling Vayu apps linked on the phone or laptop, and keeping the laptop awake (jyoti). Read this before the first ekatva tool call, and whenever the user asks about their phone, an SMS, a call, a file on the phone, putting a build on the phone, or keeping the laptop awake. Covers which tool does what, phone paths (~/Download, never /Download), what waits for the user's approval, installs and their outcomes, and what never to do. |
 | [`job-hunt`](skills/job-hunt/SKILL.md) | Search LinkedIn, Indeed, Naukri, Hirist, Cutshort, Wellfound, Internshala, foundit and Instahyre in the user's own browser (signed in to each) to find jobs that fit a candidate's resume, skip the ones already applied to (and say which were shown before), find the recruiters, hiring managers and HR contacts for each job, and send the results as a clean chat message (WhatsApp, Google Chat, mail) through narada, with the job links grouped by the site they came from. Keeps the resume (analysed into a profile), the list of jobs applied to and the jobs already shown in a data folder, and writes a ranked report per run. Use when the user asks to find jobs, look for openings, search LinkedIn, Indeed, Naukri or other job boards, find jobs matching a resume, find recruiters or HR for a job, send job links to someone, mark a job as applied, or set up or update the resume for the job search (including fetching it from WhatsApp or mail). |
 | [`kathashilpa`](skills/kathashilpa/SKILL.md) | Write the long form of a story - the blog post - in the author's own voice, from the story's checked facts (tattvabodha's story.json) - start inside the problem, put the result's share in the first lines, tell the hunt and an honest dead end, reveal the exact before -> after figures in the middle with how they were measured, give the reusable code or checklist away, end with the one lesson. Use whenever a blog post, write-up, case study, postmortem, devlog or long-form story about real work is wanted (Kīrti runs it after the facts stage), or to rewrite one in the author's voice. scripts/blog.py checks the result (shape, length, every number against the facts, the reveal in the middle, maryada's rules). |
+| [`kirti`](skills/kirti/SKILL.md) | Hand finished work to Kīrti, the tool that turns the user's real achievements into blog posts, LinkedIn and X posts and résumé notes - `kirti idea` for a story (a measurable improvement, a hard bug found, a feature or tool shipped, a migration), `kirti win` for a smaller one-liner, `kirti revise` when the user wants a post or blog post changed, `kirti show/blog/skip`. Use before ending any task that produced something worth telling (without being asked, if the user's instructions say so), and whenever the user asks to change, check, skip or see a post, blog post or story. |
 | [`maryada`](skills/maryada/SKILL.md) | The rules no writing skill, optimiser or agent may break or change - truth (every number from the story's facts), the share up front with the exact figures in the middle, privacy, and the never-list of manipulative tactics (invented numbers, fake scarcity, fake proof, engagement bait, humblebrags, borrowed authority, clickbait the post doesn't close). Use whenever text will be published under the user's name (a blog post, a LinkedIn or X post, a title, a cover, a connection note or hello), and as the gate after every writing stage. scripts/guard.py checks any text against a story's facts and the rules; other skills and tools call it, and self-improvement loops may never edit this skill. |
 | [`mitralabha`](skills/mitralabha/SKILL.md) | Grow the user's professional network on LinkedIn and X in their own browser (Claude in Chrome) - say a short personal hello to everyone who accepted, find startup founders and CTOs, tech recruiters, engineers and engineering managers, and active developers in the user's stack, send LinkedIn connection requests (with a short, specific note for the best few) and follow people on X, at a person's pace and within safe daily and weekly limits. Keeps a ledger of everyone ever requested, followed or skipped, so no one is contacted twice, and writes a report per run with X posts worth replying to. Use when the user asks to grow or expand their network, find people to connect with, send connection requests, network for jobs, follow people on X, find founders, recruiters or engineers to reach, check who accepted, or see who was already contacted. |
 | [`narada`](skills/narada/SKILL.md) | Read, search, draft and send the user's Gmail, Google Chat and WhatsApp through narada (tools mcp__narada__*) - inbox and sections, Gmail search, whole threads, attachments, chat spaces and DMs, WhatsApp chats, statuses, photos, voice notes, polls, replies, forwards, scheduled sends, and a digest of what came today. Read this before the first narada call, and whenever the user asks about their mail, a chat, WhatsApp, a message from someone, sending or replying to anyone, or "what did I get today". Covers picking the right channel, finding the right person, ids, sending safely (why, ask_first, send_at, the undo window), attachments, and what never to do. |
@@ -250,12 +311,15 @@ Only servers whose command is installed are registered.
 | [`sahaja`](skills/sahaja/SKILL.md) | Make automated activity on the user's own accounts look and feel like the person doing it - post times that vary day to day inside the good window instead of firing on the same minute, networking volume that varies (normal, lighter, quiet days, lighter weekends) inside the limits, irregular human gaps between actions (bursts and pauses, never a metronome), sessions that start at different times, and writing that never falls into one template. Use whenever an agent or tool posts, schedules, sends connection requests, hellos or messages, likes, follows or browses on the user's behalf (Kīrti, the mitralabha/network skill, publishing), and when planning such activity. scripts/pace.py plans the times, volumes and gaps, seeded by date so a plan is reproducible. |
 | [`sangam`](skills/sangam/SKILL.md) | The user's GitHub pull requests through sangam (tools mcp__sangam__*) - list PRs (review requested, the user's own, any GitHub search or the user's sangam sections), read one in full (checks, reviews, comments, files), its diff, and comment, review or merge after the user approves in a popup. Read this before the first sangam call, and whenever the user asks about PRs, reviews waiting for them, a PR's checks or diff, or wants to comment on, approve, request changes on or merge a PR. Covers PR references, accounts (the user has more than one gh account), approvals and their results, and never merging or reviewing behind the user's back with gh. |
 | [`sarathi`](skills/sarathi/SKILL.md) | Work with Sārathi, the user's life system (tools mcp__sarathi__*, named sarathi_*) - who they want to become (visions, goals), the plan and each day's karma, feedback and evening reviews, deviations and the patterns learnt from them, money (budget, expenses), food and body numbers, gym sessions and programmes, style (wardrobe, outfits, skin care), books and highlights, skills and learning paths, calendar, predictions, the weekly and monthly letters, and Saṃvāda (the chat with Sārathi). Read this before the first sarathi call, and whenever the user talks about their day, plan, habits, goals, spending, food, workouts, clothes, reading or how they're doing. Covers starting with sarathi_context, which tool records what, what costs a model call, and what never to do. |
+| [`shilpa`](skills/shilpa/SKILL.md) | Run every design job through the installed design plugins in a fixed order, so screens look made, not generated - pick the lane (our Spatial tools and sites, a fresh site, a React app or dashboard, one component, a motion figure), build with the right plugin (Hallmark themes, Astryx components and templates, 21st components, Hairline line figures), then gate the result (Hallmark sloplint, the unslop audit, impeccable critique, the house rules) and preview it before it goes live. Use whenever building, redesigning, restyling, auditing or polishing any website, landing page, web app, dashboard, admin panel, component, empty state, hero or illustration, and whenever the user names Hallmark, Astryx, Hairline, unslop, 21st or "the design flow". |
 | [`sukti`](skills/sukti/SKILL.md) | Cut a story into its LinkedIn post and its X post, each made for its platform and its readers - the hook and the stakes before LinkedIn's "see more" fold (~140 characters on a phone), the sharpest true detail in X's first line, the share up front and exact figures only after it, results stated plainly, at most one specific question the author will answer, the blog link, no engagement bait, and never the same template twice. Use whenever a LinkedIn post, an X post or thread, or any short social post is wanted about real work (Kīrti runs it beside akarshan after the blog post is written), or to sharpen one. scripts/posts.py checks both (lengths, the fold, the link, every number against the facts, maryada's rules, variety against recent posts). |
 | [`sutradhar`](skills/sutradhar/SKILL.md) | Use the user's real browser (Zen, Firefox, Chrome, Chromium, Brave) through sutradhar - open tabs, read pages, click, type, fill forms, upload, download, save PDFs, record GIFs - signed in as the user, the way they would. Read this before the first sutradhar tool call (tools named sutradhar's navigate, snapshot, act, find, screenshot, page_text, handoff…) or before running `sutradhar call`. Covers the snapshot → act loop, refs, frames and shadow DOM, forms, uploads and downloads, dialogs, waiting, the steps that are always the user's (payments, passwords, OTPs, CAPTCHAs) and what to do when a step is handed to them, approvals, Stop, real mouse and keyboard, and the CLI for agents without MCP. Use whenever the user asks to do something on a website, look something up in their browser, fill or submit a form, buy or book something, check an account, or test a web page. |
 | [`tattvabodha`](skills/tattvabodha/SKILL.md) | Find a story's facts before anyone writes a word of it - every claim with the file, commit or note it comes from, every before -> after measured result as structured numbers, the counts worth telling, what is guessed, what must stay private, the kind of story and how strong it is. Use as the first stage of writing any blog post, social post, launch note or résumé line about work that was done (Kīrti runs it before every story), or whenever asked to pull the facts, numbers or achievements out of a repo, a report, notes or a conversation. scripts/facts.py checks the result and derives the shares (~80% less time) and ratios (5x) the measurements prove, which every later stage may use. |
 | [`tool-identity`](skills/tool-identity/SKILL.md) | Give a Vayu tool its identity and its screen's manners - a Sanskrit name, a logo, a real Sanskrit shloka as its tag, the Spatial look (graphite glass, very round, near-white where you are), colour that means something, rounded corners, and forms that can't be changed by accident. Use whenever creating, renaming or publishing a Vayu tool, building or changing its screen, writing or changing its README, website, site.toml, logo or about screen, or checking a tool against these rules. |
 | [`vagmita`](skills/vagmita/SKILL.md) | The evidence on persuasion, sales and copywriting tactics for an engineer's own content and networking - what really moves developers, managers, founders and recruiters (a true story plus exact measured numbers, closing the curiosity gap early, plain results never humblebrags, real checkable proof, giving the reusable thing away ungated, one answerable question, a rare specific shared interest, asking directly), graded by evidence, with rules per format and what backfires. Use when writing or improving a blog post, LinkedIn or X post, title, connection note, hello or cold message to make it more persuasive, and whenever "psychology", "sales tactics", "copywriting", "hooks", "CTA" or "engagement" come up. The never-list is maryada's; read it too. |
 | [`vayu-tools`](skills/vayu-tools/SKILL.md) | Which of the user's own tools to reach for, and which never to confuse - dvarapala (root commands, secrets, asking the user a question), ekatva (the phone, apps on it, keeping the laptop awake), narada (Gmail, Google Chat, WhatsApp), sangam (GitHub pull requests), sutradhar (the user's real browser), darshan (showing the user a PDF, image or Markdown file), sārathi (the user's life system - plan, karma, goals, money, food, gym, style). Read this at the start of any task that touches the user's phone, mail, chat, WhatsApp, pull requests, browser, root access, a question for the user, or their life plan, and whenever you are unsure which of these tools fits. Each tool has its own skill with the details. |
+| [`vega`](skills/vega/SKILL.md) | Make an app fast and prove it - measure first, then work through 31 proven speed fixes in order (skeletons, WebP/AVIF, de-duplicated and debounced requests, pagination, a CDN, background jobs, N+1 queries, compression, Redis caching, timeouts, streamed AI answers, optimistic UI, lazy images, parallel requests, indexes, OpenTelemetry tracing, SSR/SSG, code splitting, virtualized lists, pooling, browser caching, load balancing, self-hosted fonts, real-user monitoring, slow-device testing), each with how to find it, how to fix it in our stacks (Express, Mongoose, Postgres, ioredis, React, Next, Expo) and how to prove it. Use when building, reviewing or auditing any web app, API, backend or mobile app for speed, when a page, screen, endpoint or query is slow, before a launch, or when the user says slow, laggy, janky, performance, speed up, optimise, latency, Core Web Vitals, Lighthouse or load time. |
+| [`vidhi`](skills/vidhi/SKILL.md) | Audit an app for six legal risks and fix them - an age gate on signup (COPPA, India's DPDP, GDPR Art. 8), self-hosted fonts instead of Google Fonts (GDPR, the Munich ruling), session replay turned off or behind consent with input masking (CIPA wiretap suits, GDPR/ePrivacy), an unsubscribe link and postal address in every marketing email (CAN-SPAM, Gmail/Yahoo one-click rules), renewal terms right next to the subscribe button (California's auto-renewal law, ROSCA), and a registered DMCA agent (17 U.S.C. 512, the Copyright Office directory). Scans the code, writes a report with file:line evidence, fixes what code can fix on a branch, and walks the user through what only they can do. Use when the user asks for a legal, compliance or privacy audit, before launching or opening signups, when adding signup, analytics or session recording, marketing email, subscriptions or payments, or user uploads, or when they mention COPPA, GDPR, DPDP, CAN-SPAM, CIPA, auto-renewal or DMCA. |
 <!-- /skills -->
 
 Settings for a skill stay on your machine, in `~/.config/vishvakarma/` (the `dsr` skill's in

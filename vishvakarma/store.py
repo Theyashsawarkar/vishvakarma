@@ -44,6 +44,7 @@ class Skill:
     path: str  # the folder
     origin: str
     problems: list[str] = field(default_factory=list)
+    pack: str = "core"
 
     @property
     def file(self) -> str:
@@ -79,7 +80,8 @@ def load_skill(origin: str, folder: str) -> Skill:
     s = Skill(meta.get("name", ""), meta.get("description", ""), folder, origin)
     if not s.name:
         s.name, s.problems = name, ["SKILL.md has no `name`"]
-    elif s.name != name:
+    elif s.name != name and origin != "stack":
+        # A source's folder is upstream's to name; it's linked under the skill's own name.
         s.problems.append(f"`name: {s.name}` differs from its folder {name}/")
     if not NAME_RE.match(s.name):
         s.problems.append("name must be lowercase letters, digits and dashes")
@@ -90,17 +92,47 @@ def load_skill(origin: str, folder: str) -> Skill:
     return s
 
 
-def skills() -> list[Skill]:
+def skill_folders() -> list[tuple[str, str]]:
+    """(origin, folder) for every skill: Vayu's, then the stack's sources, then yours (later ones win)."""
+    from . import stack as st  # stack imports store
+    out: list[tuple[str, str]] = []
+    roots = skill_roots()
+    for origin, root in roots[:1]:
+        out += [(origin, os.path.join(root, e)) for e in sorted(os.listdir(root))] if os.path.isdir(root) else []
+    try:
+        for src in st.load().sources:
+            for sub in src.skills:
+                out.append(("stack", os.path.normpath(os.path.join(src.dir, sub))))
+    except ValueError:
+        pass
+    for origin, root in roots[1:]:
+        out += [(origin, os.path.join(root, e)) for e in sorted(os.listdir(root))] if os.path.isdir(root) else []
+    return out
+
+
+def skills(dry: bool = True) -> list[Skill]:
+    """Every skill, with its pack and any description override from the stack applied.
+    `dry=False` writes the override folders (sync does; listing doesn't)."""
+    from . import stack as st
+    try:
+        stk = st.load()
+    except ValueError:
+        stk = None
     found: dict[str, Skill] = {}
-    for origin, root in skill_roots():
-        if not os.path.isdir(root):
+    for origin, folder in skill_folders():
+        if os.path.basename(folder).startswith(".") or not os.path.isdir(folder):
             continue
-        for entry in sorted(os.listdir(root)):
-            folder = os.path.join(root, entry)
-            if entry.startswith(".") or not os.path.isdir(folder):
-                continue
-            s = load_skill(origin, folder)
-            found[s.name] = s
+        s = load_skill(origin, folder)
+        if origin == "stack" and not os.path.exists(s.file):
+            continue  # not cloned yet: sync clones it
+        found[s.name] = s
+    for s in found.values():
+        if stk is None:
+            continue
+        s.pack = stk.skill_packs.get(s.name) or stk.skill_packs.get(os.path.basename(s.path)) or "core"
+        if s.name in stk.overrides and not s.problems:
+            s.path = st.overridden(s.name, s.path, stk.overrides[s.name], dry)
+            s.description = stk.overrides[s.name]
     return sorted(found.values(), key=lambda s: s.name)
 
 
@@ -112,6 +144,9 @@ class Server:
     env: dict[str, str]
     description: str
     origin: str
+    url: str = ""
+    headers: dict[str, str] = field(default_factory=dict)
+    pack: str = "core"
 
     def for_agent(self, agent: str) -> tuple[str, list[str], dict[str, str]]:
         """Command, args and env with `{agent}` filled in (ekatva labels its log with it)."""
@@ -119,7 +154,7 @@ class Server:
         return self.command, [fill(a) for a in self.args], {k: fill(v) for k, v in self.env.items()}
 
     def installed(self) -> bool:
-        return which(self.command) is not None
+        return bool(self.url) or which(self.command) is not None
 
 
 def which(cmd: str) -> str | None:
@@ -140,18 +175,27 @@ def _read_toml(path: str) -> dict:
 
 
 def servers() -> list[Server]:
+    from . import stack as st
     merged: dict[str, tuple[str, dict]] = {}
-    for origin, path in (("vayu", os.path.join(REPO, "mcp.toml")), ("yours", os.path.join(config_dir(), "mcp.toml"))):
-        for name, spec in (_read_toml(path).get("servers") or {}).items():
+    layers = [("vayu", _read_toml(os.path.join(REPO, "mcp.toml")).get("servers") or {})]
+    try:
+        layers.append(("stack", st.load().servers))
+    except ValueError:
+        pass
+    layers.append(("yours", _read_toml(os.path.join(config_dir(), "mcp.toml")).get("servers") or {}))
+    for origin, table in layers:
+        for name, spec in table.items():
             base = merged.get(name, (origin, {}))[1]
             merged[name] = (origin, {**base, **spec})
     out = []
     for name, (origin, spec) in sorted(merged.items()):
-        if spec.get("enabled", True) is False or not spec.get("command"):
+        if spec.get("enabled", True) is False or not (spec.get("command") or spec.get("url")):
             continue
-        out.append(Server(name, spec["command"], [str(a) for a in spec.get("args", [])],
+        out.append(Server(name, spec.get("command", ""), [str(a) for a in spec.get("args", [])],
                           {str(k): str(v) for k, v in (spec.get("env") or {}).items()},
-                          spec.get("description", ""), origin))
+                          spec.get("description", ""), origin, spec.get("url", ""),
+                          {str(k): str(v) for k, v in (spec.get("headers") or {}).items()},
+                          spec.get("pack", "core")))
     return out
 
 

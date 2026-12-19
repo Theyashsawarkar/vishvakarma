@@ -20,7 +20,9 @@ import glob
 import json
 import os
 import re
+import subprocess
 import tomllib
+from dataclasses import dataclass, field
 
 from .store import HOME, Server, Skill, which
 
@@ -41,7 +43,9 @@ def read_text(path: str) -> str:
 
 
 def write_text(path: str, text: str) -> None:
-    """Atomically, keeping the file's mode (0600 config files stay 0600)."""
+    """Atomically, keeping the file's mode (0600 config files stay 0600), through a symlink (a vesha
+    profile's settings.json links to ~/.claude's: replacing the link would split them)."""
+    path = os.path.realpath(path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     mode = os.stat(path).st_mode & 0o777 if os.path.exists(path) else 0o644
     tmp = f"{path}.vishvakarma-{os.getpid()}"
@@ -149,6 +153,133 @@ def merge_servers(table: dict, wanted: dict[str, dict], owned: list[str]) -> tup
     return changes, sorted(now)
 
 
+# ------------------------------------------------------------------ the stack's Claude Code settings
+
+@dataclass
+class Context:
+    """What a sync knows beyond skills and servers: the declared stack, the packs on everywhere, and the
+    real paths already written this run (vesha profiles link ~/.claude's folders: write each once)."""
+    stack: object = None
+    everywhere: set = field(default_factory=lambda: {"core"})
+    seen: set = field(default_factory=set)
+
+    def first(self, path: str) -> bool:
+        real = os.path.realpath(path)
+        if real in self.seen:
+            return False
+        self.seen.add(real)
+        return True
+
+
+def run_claude(*args: str, config_dir: str | None = None) -> None:
+    env = dict(os.environ)
+    if config_dir:
+        env["CLAUDE_CONFIG_DIR"] = config_dir
+    r = subprocess.run([which("claude") or "claude", *args], capture_output=True, text=True, env=env, timeout=600)
+    if r.returncode != 0:
+        raise OSError(f"claude {' '.join(args)}: {(r.stderr or r.stdout).strip()[-300:]}")
+
+
+def installed_plugins(config: str) -> set[str]:
+    data = read_json(os.path.join(config, "plugins", "installed_plugins.json"))
+    return set((data.get("plugins") or {}).keys())
+
+
+def known_marketplaces(config: str) -> set[str]:
+    return set(read_json(os.path.join(config, "plugins", "known_marketplaces.json")).keys())
+
+
+def sync_plugins(config: str, settings: dict, ctx: Context, owned: list[str], dry: bool,
+                 install: bool) -> tuple[list[str], list[str]]:
+    """Each declared plugin installed, and enabled where its pack is on everywhere (off elsewhere: a
+    project turns it on in its own settings). Plugins dropped from the stack are switched off. (changes, owned)"""
+    changes, now = [], []
+    enabled = settings.setdefault("enabledPlugins", {})
+    markets = settings.setdefault("extraKnownMarketplaces", {})
+    configs = settings.setdefault("pluginConfigs", {})
+    have = installed_plugins(config)
+    known = known_marketplaces(config)
+    for p in ctx.stack.plugins:
+        now.append(p.id)
+        if p.repo and p.marketplace and markets.get(p.marketplace) != {"source": {"source": "github", "repo": p.repo}}:
+            changes.append(f"declare marketplace {p.marketplace}")
+            markets[p.marketplace] = {"source": {"source": "github", "repo": p.repo}}
+        if p.id not in have:
+            if not install:
+                changes.append(f"skip plugin {p.id}: install it from {os.path.basename(config)} first")
+                continue
+            changes.append(f"install plugin {p.id}")
+            if not dry:
+                if p.marketplace and p.marketplace not in known and p.repo:
+                    run_claude("plugin", "marketplace", "add", p.repo)
+                run_claude("plugin", "install", p.id)
+        want = p.pack in ctx.everywhere
+        if enabled.get(p.id) is not want:
+            changes.append(f"{'enable' if want else 'disable'} plugin {p.id}" + ("" if want else f" (pack {p.pack}: per project)"))
+            enabled[p.id] = want
+        if p.options:
+            opts = configs.setdefault(p.id, {}).setdefault("options", {})
+            for k, v in p.options.items():
+                if opts.get(k) != v:
+                    changes.append(f"set {p.id} option {k}")
+                    opts[k] = v
+    for gone in [i for i in owned if i not in now]:
+        if enabled.get(gone):
+            changes.append(f"disable plugin {gone} (no longer in the stack)")
+            enabled[gone] = False
+    for key in ("enabledPlugins", "extraKnownMarketplaces", "pluginConfigs"):
+        if not settings[key]:
+            del settings[key]
+    return changes, now
+
+
+def sync_hooks(settings: dict, ctx: Context, owned: list[str]) -> tuple[list[str], list[str]]:
+    """Declared hooks in settings.json, each once; an identical one already there is adopted. (changes, owned)"""
+    changes, now = [], []
+    table = settings.setdefault("hooks", {})
+    wanted = {f"{h.event} {h.command}": h for h in ctx.stack.hooks}
+    for key, h in wanted.items():
+        now.append(key)
+        entries = table.setdefault(h.event, [])
+        found = [e for e in entries if any(x.get("command") == h.command for x in e.get("hooks", []))]
+        if found:
+            if found[0] != h.entry() and key in owned:
+                changes.append(f"update hook {h.name}")
+                entries[entries.index(found[0])] = h.entry()
+            continue
+        changes.append(f"add hook {h.name} ({h.event})")
+        entries.append(h.entry())
+    for key in [k for k in owned if k not in wanted]:
+        event, command = key.split(" ", 1)
+        entries = table.get(event, [])
+        keep = [e for e in entries if not any(x.get("command") == command for x in e.get("hooks", []))]
+        if len(keep) != len(entries):
+            changes.append(f"remove hook {command} ({event})")
+            table[event] = keep
+    for event in [e for e, v in table.items() if not v]:
+        del table[event]
+    if not table:
+        del settings["hooks"]
+    return changes, now
+
+
+def sync_settings_keys(settings: dict, ctx: Context, owned: list[str]) -> tuple[list[str], list[str]]:
+    """[claude] keys from the stack: set when absent, ours or already equal; a different value of yours wins."""
+    changes, now = [], []
+    for k, v in ctx.stack.claude.items():
+        if k in settings and settings[k] != v and k not in owned:
+            changes.append(f"skip setting {k}: settings.json has your own")
+            continue
+        now.append(k)
+        if settings.get(k) != v:
+            changes.append(f"set {k}")
+            settings[k] = v
+    for k in [k for k in owned if k not in ctx.stack.claude and k in settings]:
+        changes.append(f"unset {k} (no longer in the stack)")
+        del settings[k]
+    return changes, now
+
+
 # ------------------------------------------------------------------ agents
 
 class Agent:
@@ -164,10 +295,13 @@ class Agent:
         """Places synced separately (Claude: one per profile)."""
         return [self.home]
 
-    def sync(self, target: str, skills: list[Skill], servers: list[Server], owned: dict, dry: bool) -> tuple[list[str], dict]:
+    def sync(self, target: str, skills: list[Skill], servers: list[Server], owned: dict, dry: bool,
+             ctx: Context | None = None) -> tuple[list[str], dict]:
         raise NotImplementedError
 
     def server_spec(self, s: Server) -> dict:
+        if s.url:
+            return {"url": s.url, **({"headers": s.headers} if s.headers else {})}
         cmd, args, env = s.for_agent(self.key)
         return {"command": cmd, "args": args, "env": env}
 
@@ -181,7 +315,7 @@ class Shared(Agent):
     def present(self) -> bool:
         return True
 
-    def sync(self, target, skills, servers, owned, dry):
+    def sync(self, target, skills, servers, owned, dry, ctx=None):
         changes, sk = link_skills(os.path.join(target, "skills"), skills, owned.get("skills", []), dry)
         return changes, {"skills": sk}
 
@@ -204,24 +338,45 @@ class Claude(Agent):
         return os.path.join(HOME, ".claude.json") if target == self.home else os.path.join(target, ".claude.json")
 
     def server_spec(self, s: Server) -> dict:
-        return {"type": "stdio", **super().server_spec(s)}
+        return {"type": "http" if s.url else "stdio", **super().server_spec(s)}
 
-    def sync(self, target, skills, servers, owned, dry):
-        changes, sk = link_skills(os.path.join(target, "skills"), skills, owned.get("skills", []), dry)
+    def sync(self, target, skills, servers, owned, dry, ctx=None):
+        ctx = ctx or Context()
+        skills_dir = os.path.join(target, "skills")
+        if ctx.first(skills_dir):
+            changes, sk = link_skills(skills_dir, skills, owned.get("skills", []), dry)
+        else:  # the same folder as a profile already synced
+            changes, sk = [], owned.get("skills", [])
         path = self.config_file(target)
         data = read_json(path)
         table = data.setdefault("mcpServers", {})
         more, mc = merge_servers(table, {s.name: self.server_spec(s) for s in servers}, owned.get("mcp", []))
         if more and not dry:
             write_json(path, data)
-        return changes + more, {"skills": sk, "mcp": mc}
+        out = {"skills": sk, "mcp": mc}
+        settings_path = os.path.join(target, "settings.json")
+        if ctx.stack is not None and ctx.first(settings_path):
+            settings = read_json(settings_path)
+            before = json.dumps(settings, sort_keys=True)
+            pc, out["plugins"] = sync_plugins(target, settings, ctx, owned.get("plugins", []), dry,
+                                              install=target == self.home)
+            hc, out["hooks"] = sync_hooks(settings, ctx, owned.get("hooks", []))
+            kc, out["settings"] = sync_settings_keys(settings, ctx, owned.get("settings", []))
+            more += pc + hc + kc
+            if json.dumps(settings, sort_keys=True) != before and not dry:
+                write_json(settings_path, settings)
+        else:
+            for k in ("plugins", "hooks", "settings"):
+                if owned.get(k):
+                    out[k] = owned[k]
+        return changes + more, out
 
 
 class Codex(Agent):
     key, label, command = "codex", "Codex", "codex"
     home = os.environ.get("CODEX_HOME") or os.path.join(HOME, ".codex")
 
-    def sync(self, target, skills, servers, owned, dry):
+    def sync(self, target, skills, servers, owned, dry, ctx=None):
         changes, sk = link_skills(os.path.join(target, "skills"), skills, owned.get("skills", []), dry)
         path = os.path.join(target, "config.toml")
         text = read_text(path)
@@ -233,6 +388,9 @@ class Codex(Agent):
                 changes.append(f"skip server {s.name}: config.toml already has one")
                 continue
             spec = self.server_spec(s)
+            if s.url:
+                body.append(f"[mcp_servers.{s.name}]\nurl = {json.dumps(s.url)}")
+                continue
             body.append(f"[mcp_servers.{s.name}]\ncommand = {json.dumps(spec['command'])}\n"
                         f"args = [{', '.join(json.dumps(a) for a in spec['args'])}]")
             if spec["env"]:
@@ -251,7 +409,12 @@ class Gemini(Agent):
     key, label, command = "gemini", "Gemini CLI", "gemini"
     home = os.path.join(HOME, ".gemini")
 
-    def sync(self, target, skills, servers, owned, dry):
+    def server_spec(self, s: Server) -> dict:
+        if s.url:
+            return {"httpUrl": s.url, **({"headers": s.headers} if s.headers else {})}
+        return super().server_spec(s)
+
+    def sync(self, target, skills, servers, owned, dry, ctx=None):
         path = os.path.join(target, "settings.json")
         data = read_json(path)
         changes, mc = merge_servers(data.setdefault("mcpServers", {}),
@@ -267,10 +430,12 @@ class OpenCode(Agent):
     home = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "opencode")
 
     def server_spec(self, s: Server) -> dict:
+        if s.url:
+            return {"type": "remote", "url": s.url, **({"headers": s.headers} if s.headers else {}), "enabled": True}
         cmd, args, env = s.for_agent(self.key)
         return {"type": "local", "command": [cmd, *args], "environment": env, "enabled": True}
 
-    def sync(self, target, skills, servers, owned, dry):
+    def sync(self, target, skills, servers, owned, dry, ctx=None):
         path = os.path.join(target, "opencode.json")
         data = read_json(path) or {"$schema": "https://opencode.ai/config.json"}
         changes, mc = merge_servers(data.setdefault("mcp", {}),

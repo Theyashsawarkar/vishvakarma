@@ -1,4 +1,5 @@
 """What vishvakarma does, as data: the command line prints it, the app shows it."""
+import glob
 import json
 import os
 import select
@@ -7,8 +8,9 @@ import time
 from dataclasses import dataclass, field
 
 from . import VERSION
-from .agents import ALL, Agent
-from .store import Server, Skill, off, servers, skills, state_dir, which
+from . import stack as st
+from .agents import ALL, Agent, Context, link_skills, read_json, write_json, write_text, read_text
+from .store import HOME, Server, Skill, off, servers, skills, state_dir, which
 
 
 def short(path: str) -> str:
@@ -49,21 +51,27 @@ def synced_at() -> float | None:
 
 @dataclass
 class Wanted:
-    skills: list[Skill]          # valid and on: given to agents
-    servers: list[Server]        # installed and on: given to agents
+    skills: list[Skill]          # valid, on, and in a pack that's on everywhere: given to every agent
+    servers: list[Server]        # installed, on, pack on everywhere
     missing: list[Server]        # on but not installed
     all_skills: list[Skill]      # everything, off and broken ones too
     all_servers: list[Server]
     off: dict[str, set[str]]
+    stack: object = None
+    everywhere: set = field(default_factory=lambda: {"core"})
+    elsewhere: list[Skill] = field(default_factory=list)   # in packs a project turns on
 
 
-def wanted() -> Wanted:
+def wanted(write: bool = False) -> Wanted:
     o = off()
-    sk, sv = skills(), servers()
-    return Wanted([s for s in sk if not s.problems and s.name not in o["skills"]],
-                  [s for s in sv if s.installed() and s.name not in o["servers"]],
+    stk = st.load()
+    every = st.everywhere(stk)
+    sk, sv = skills(dry=not write), servers()
+    good = [s for s in sk if not s.problems and s.name not in o["skills"]]
+    return Wanted([s for s in good if s.pack in every],
+                  [s for s in sv if s.installed() and s.name not in o["servers"] and s.pack in every],
                   [s for s in sv if not s.installed() and s.name not in o["servers"]],
-                  sk, sv, o)
+                  sk, sv, o, stk, every, [s for s in good if s.pack not in every])
 
 
 # ------------------------------------------------------------------ agents
@@ -99,26 +107,173 @@ class Result:
         return [c for c in self.changes if not c.startswith("skip ")]
 
 
+@dataclass
+class SourcesTarget:
+    """The stack's sources as a pseudo-target, so a sync reports cloning and pinning like any agent."""
+    path: str = ""
+
+    @property
+    def key(self) -> str:
+        return "sources"
+
+    @property
+    def where(self) -> str:
+        return short(st.sources_dir())
+
+    @property
+    def agent(self):
+        class A:
+            key, label = "sources", "Sources"
+        return A
+
+
 def sync(dry: bool = False, take_back: bool = False, only: str | None = None) -> tuple[list[Result], Wanted]:
     """Gives every agent (or only the target whose key is `only`) what vishvakarma has; take_back removes it."""
-    w = wanted()
+    out: list[Result] = []
+    if not take_back and not only:
+        stk = st.load()
+        if stk.sources:
+            r = Result(SourcesTarget(st.sources_dir()))
+            changes, errors = st.ensure_sources(stk, dry)
+            r.changes, r.error = changes, "; ".join(errors)
+            out.append(r)
+    w = wanted(write=not dry)
     sk, sv = ([], []) if take_back else (w.skills, w.servers)
+    empty = st.Stack({}, [], [], {}, {}, {}, [], {}, [], 0)
+    ctx = Context(empty if take_back else w.stack, w.everywhere)
     state = load_state()
-    out = []
     for t in targets():
         if only and t.key != only:
             continue
         r = Result(t)
         try:
-            r.changes, owned = t.agent.sync(t.path, sk, sv, state.get(t.key, {}), dry)
+            r.changes, owned = t.agent.sync(t.path, sk, sv, state.get(t.key, {}), dry, ctx)
             if not dry:
                 state[t.key] = owned
         except (OSError, ValueError) as e:
             r.error = str(e)
         out.append(r)
+    projects = state.get("projects", {})
+    for root in list(projects):
+        if only:
+            break
+        r = Result(Target(ProjectAgent(), root))
+        try:
+            packs = [] if take_back else projects[root].get("packs", [])
+            r.changes, projects[root] = use_project(root, packs, projects[root], w, dry)
+        except (OSError, ValueError) as e:
+            r.error = str(e)
+        out.append(r)
+        if not projects[root].get("packs"):
+            del projects[root]
     if not dry:
-        save_state({k: v for k, v in state.items() if any(v.values())})
+        clean = {k: v for k, v in state.items() if k != "projects" and isinstance(v, dict) and any(v.values())}
+        if projects:
+            clean["projects"] = projects
+        save_state(clean)
     return out, w
+
+
+# ------------------------------------------------------------------ packs in one project
+
+class ProjectAgent:
+    key, label = "project", "Project"
+
+
+def git_exclude(root: str) -> str | None:
+    """The repo's .git/info/exclude (worktrees too), or None outside git."""
+    import subprocess
+    r = subprocess.run(["git", "rev-parse", "--git-path", "info/exclude"], cwd=root, capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    path = r.stdout.strip()
+    return path if os.path.isabs(path) else os.path.join(root, path)
+
+
+EXCLUDE_BEGIN, EXCLUDE_END = "# >>> vishvakarma packs >>>", "# <<< vishvakarma packs <<<"
+
+
+def use_project(root: str, packs: list[str], owned: dict, w: Wanted, dry: bool) -> tuple[list[str], dict]:
+    """Turns `packs` on in the project at `root`, for Claude Code: their skills linked into .claude/skills,
+    their plugins enabled in .claude/settings.local.json, their MCP servers in ~/.claude.json's entry for the
+    project; all of it kept out of git by .git/info/exclude. An empty list takes it all back."""
+    from .agents import Claude, replace_block
+    changes: list[str] = []
+    unknown = [p for p in packs if p not in w.stack.packs]
+    if unknown:
+        raise ValueError(f"no pack called {', '.join(unknown)} (vishvakarma packs lists them)")
+    skills_dir = os.path.join(root, ".claude", "skills")
+    want_skills = [s for s in w.elsewhere if s.pack in packs]
+    ch, linked = link_skills(skills_dir, want_skills, owned.get("skills", []), dry)
+    changes += ch
+    # plugins
+    local = os.path.join(root, ".claude", "settings.local.json")
+    data = read_json(local)
+    enabled = data.setdefault("enabledPlugins", {})
+    want_plugins = [p.id for p in w.stack.plugins if p.pack in packs and p.pack not in w.everywhere]
+    for pid in want_plugins:
+        if enabled.get(pid) is not True:
+            changes.append(f"enable plugin {pid} here")
+            enabled[pid] = True
+    for pid in [p for p in owned.get("plugins", []) if p not in want_plugins]:
+        if pid in enabled:
+            changes.append(f"drop plugin {pid} here")
+            del enabled[pid]
+    if not enabled:
+        del data["enabledPlugins"]
+    if (data or os.path.exists(local)) and not dry and json_changed(local, data):
+        write_json(local, data)
+    # MCP servers in packs
+    claude = Claude()
+    cfg_path = claude.config_file(claude.home)
+    cfg = read_json(cfg_path)
+    entry = cfg.setdefault("projects", {}).setdefault(root, {})
+    table = entry.setdefault("mcpServers", {})
+    want_servers = {s.name: claude.server_spec(s) for s in w.all_servers
+                    if s.pack in packs and s.pack not in w.everywhere and s.installed() and s.name not in w.off["servers"]}
+    from .agents import merge_servers
+    more, mc = merge_servers(table, want_servers, owned.get("mcp", []))
+    changes += [c.replace("server", "server here", 1) for c in more]
+    if more and not dry:
+        write_json(cfg_path, cfg)
+    # keep it out of git
+    excl = git_exclude(root)
+    if excl:
+        lines = [".claude/settings.local.json"] if want_plugins else []
+        lines += [f".claude/skills/{n}" for n in linked]
+        text = read_text(excl)
+        new = replace_block(text, EXCLUDE_BEGIN, EXCLUDE_END, "\n".join(lines))
+        if new != text:
+            changes.append("update .git/info/exclude")
+            if not dry:
+                write_text(excl, new)
+    return changes, {"packs": sorted(packs), "skills": linked, "plugins": want_plugins, "mcp": mc}
+
+
+def json_changed(path: str, data: dict) -> bool:
+    return read_json(path) != data
+
+
+def use(root: str, add: list[str], remove: list[str], auto: bool, dry: bool = False) -> tuple[list[str], list[str]]:
+    """Changes which packs are on in the project at `root`. (changes, packs now on)"""
+    root = st.project_root(root)
+    w = wanted(write=not dry)
+    state = load_state()
+    projects = state.setdefault("projects", {})
+    owned = projects.get(root, {})
+    packs = set(owned.get("packs", [])) | set(add) | (set(st.detect(w.stack, root)) if auto else set())
+    packs -= set(remove)
+    packs -= w.everywhere
+    changes, now = use_project(root, sorted(packs), owned, w, dry)
+    if not dry:
+        if now["packs"]:
+            projects[root] = now
+        else:
+            projects.pop(root, None)
+        if not projects:
+            state.pop("projects", None)
+        save_state(state)
+    return changes, now["packs"]
 
 
 def diagnose() -> tuple[list[str], list[str], str]:
@@ -126,7 +281,7 @@ def diagnose() -> tuple[list[str], list[str], str]:
     results, w = sync(dry=True)
     problems = [f"skill {s.name}: {p}" for s in w.all_skills for p in s.problems]
     problems += [f"server {s.name}: `{s.command}` isn't installed" for s in w.missing]
-    real = [r for r in results if r.target.agent.key != "agents"]
+    real = [r for r in results if r.target.agent.key in {a.key for a in ALL} - {"agents"}]
     if not real:
         problems.append("no agent found (claude, codex, gemini, opencode)")
     notes = []
@@ -138,9 +293,66 @@ def diagnose() -> tuple[list[str], list[str], str]:
         notes += [f"{label}: {c}" for c in r.changes if c.startswith("skip ")]
         if r.pending:
             problems.append(f"{label}: out of date ({'; '.join(r.pending)}); run `vishvakarma sync`")
-    agents = sorted({r.target.agent.label for r in results}, key=[a.label for a in ALL].index)
+    agents = sorted({r.target.agent.label for r in results if r.target.agent.key in {a.key for a in ALL}},
+                    key=[a.label for a in ALL].index)
+    n2, p2 = stack_checks(w)
+    notes += n2
+    problems += p2
     summary = f"{len(w.skills)} skill(s) and {len(w.servers)} server(s) in every agent: " + ", ".join(agents)
     return notes, problems, summary
+
+
+def plugin_skill_chars(config: str, ids: list[str]) -> int:
+    """Description characters of the skills inside enabled plugins (what they add to every session)."""
+    from .store import frontmatter
+    data = read_json(os.path.join(config, "plugins", "installed_plugins.json")).get("plugins") or {}
+    total = 0
+    for pid in ids:
+        for inst in data.get(pid, [])[:1]:
+            for f in glob.glob(os.path.join(inst.get("installPath", ""), "**", "SKILL.md"), recursive=True):
+                try:
+                    total += len(frontmatter(open(f, encoding="utf-8").read()).get("description", ""))
+                except OSError:
+                    pass
+    return total
+
+
+def stack_checks(w: Wanted) -> tuple[list[str], list[str]]:
+    """The stack's own health: pins, tools, plugins outside it, folders nobody manages, the token budget."""
+    from .agents import Claude
+    notes, problems = [], []
+    lock = st.read_lock().get("sources", {})
+    for src in w.stack.sources:
+        pin = (lock.get(src.name) or {}).get("commit")
+        head = st.head(src)
+        if not head:
+            problems.append(f"source {src.name}: not cloned; run `vishvakarma sync`")
+        elif pin and head != pin:
+            problems.append(f"source {src.name}: at {head[:9]}, locked at {pin[:9]}; run `vishvakarma sync`")
+    for t in w.stack.tools:
+        if not t.installed():
+            problems.append(f"tool {t.name}: not installed" + (f" (install: {t.install})" if t.install else ""))
+    claude = Claude()
+    settings = read_json(os.path.join(claude.home, "settings.json"))
+    declared = {p.id for p in w.stack.plugins}
+    enabled = [i for i, on in (settings.get("enabledPlugins") or {}).items() if on]
+    stray = [i for i in enabled if i not in declared]
+    if stray and w.stack.plugins:
+        notes.append("plugins enabled outside the stack: " + ", ".join(stray) + " (declare them in stack.toml to keep them)")
+    state = load_state()
+    for agent_dir, key in ((os.path.join(claude.home, "skills"), f"claude:{claude.home}"),
+                           (os.path.join(HOME, ".agents", "skills"), f"agents:{os.path.join(HOME, '.agents')}")):
+        owned = set((state.get(key) or {}).get("skills", []))
+        if os.path.isdir(agent_dir):
+            loose = [e for e in sorted(os.listdir(agent_dir)) if not e.startswith(".") and e not in owned and e != "synced"]
+            if loose:
+                notes.append(f"not managed by vishvakarma in {short(agent_dir)}: " + ", ".join(loose))
+    if w.stack.budget:
+        chars = sum(len(s.description) for s in w.skills) + plugin_skill_chars(claude.home, enabled)
+        tokens = chars // 4
+        line = f"always-on skill descriptions ≈ {tokens} tokens (budget {w.stack.budget})"
+        (problems if tokens > w.stack.budget else notes).append(line)
+    return notes, problems
 
 
 # ------------------------------------------------------------------ testing a server

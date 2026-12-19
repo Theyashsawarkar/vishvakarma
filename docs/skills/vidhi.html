@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>vidhi · vishvakarma</title>
+<meta name="description" content="Every skill and tool, in every AI agent: Claude Code on every account, Codex, opencode, Gemini CLI, in every session.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="vidhi · vishvakarma">
+<meta property="og:description" content="Every skill and tool, in every AI agent: Claude Code on every account, Codex, opencode, Gemini CLI, in every session.">
+<meta property="og:image" content="https://vishvakarma.theyashsawarkar.dev/assets/tour/poster.webp">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/tiro-vayu.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* the page waits, hidden, for its fonts (home.js then adds "ready"); if that never comes, show it anyway */
+document.documentElement.classList.add("js");setTimeout(function(){document.documentElement.classList.add("ready")},2500)</script>
+<link rel="stylesheet" href="../assets/home.css">
+<script src="../assets/home.js" defer></script>
+</head>
+<body id="top">
+<canvas class="breeze" aria-hidden="true"></canvas>
+<header class="doc-head wrap">
+  <a class="brand" href="../index.html" aria-label="vishvakarma, home"><img class="logo tile" src="../assets/logo.svg" alt="" width="56" height="56"><span aria-hidden="true">vishvakarma</span></a>
+  <h1>vidhi</h1>
+  
+</header>
+<main class="doc wrap">
+  
+  <article class="prose"><p class="n"><a href="index.html">← All skills</a></p><h2><code>vidhi</code></h2><p class="lead">Audit an app for six legal risks and fix them - an age gate on signup (COPPA, India&#x27;s DPDP, GDPR Art. 8), self-hosted fonts instead of Google Fonts (GDPR, the Munich ruling), session replay turned off or behind consent with input masking (CIPA wiretap suits, GDPR/ePrivacy), an unsubscribe link and postal address in every marketing email (CAN-SPAM, Gmail/Yahoo one-click rules), renewal terms right next to the subscribe button (California&#x27;s auto-renewal law, ROSCA), and a registered DMCA agent (17 U.S.C. 512, the Copyright Office directory). Scans the code, writes a report with file:line evidence, fixes what code can fix on a branch, and walks the user through what only they can do. Use when the user asks for a legal, compliance or privacy audit, before launching or opening signups, when adding signup, analytics or session recording, marketing email, subscriptions or payments, or user uploads, or when they mention COPPA, GDPR, DPDP, CAN-SPAM, CIPA, auto-renewal or DMCA.</p><blockquote><p><b>Use it</b>: ask any agent in your own words. It picks this skill by the description above, opens these instructions and follows them. Already in every agent vishvakarma syncs.</p></blockquote><h3>Files</h3><ul><li><a href="https://github.com/Theyashsawarkar/vishvakarma/blob/main/skills/vidhi/SKILL.md"><code>SKILL.md</code></a> the instructions</li><li><a href="https://github.com/Theyashsawarkar/vishvakarma/blob/main/skills/vidhi/references/risks.md"><code>references/risks.md</code></a></li><li><a href="https://github.com/Theyashsawarkar/vishvakarma/blob/main/skills/vidhi/scripts/scan.py"><code>scripts/scan.py</code></a></li></ul><h2 id="vidhi-six-legal-risks-found-and-fixed"><a class="anchor" href="#vidhi-six-legal-risks-found-and-fixed">#</a>Vidhi: six legal risks, found and fixed</h2>
+<p><em>Vidhi</em> (विधि) is rule, law, the right way to do a thing.</p>
+<p><strong>This is not legal advice.</strong> It finds well-known, recurring risks and applies the standard fixes. Say so in the report, and tell the user to have a lawyer check anything with money or children at stake, or a launch outside India, the US and the EU.</p>
+<h3 id="before-you-start-five-facts-from-the-user"><a class="anchor" href="#before-you-start-five-facts-from-the-user">#</a>Before you start: five facts from the user</h3>
+<p>Ask once (dvarapala <code>ask_user</code>, one message), unless the repo answers them:</p>
+<ol><li><strong>Where are the users?</strong> India, the US (which states), the EU/UK, elsewhere.</li><li><strong>Who is it for?</strong> Adults only, a general audience, or children too.</li><li><strong>Marketing email?</strong> Newsletters, promotions, drip campaigns (not just receipts and password resets).</li><li><strong>Paid subscriptions or free trials</strong> that renew on their own?</li><li><strong>Can users upload or post content</strong> others see (posts, images, video, comments, files)?</li></ol>
+<p>A risk that doesn't apply is reported as "not applicable, because …", never silently skipped.</p>
+<h3 id="the-flow"><a class="anchor" href="#the-flow">#</a>The flow</h3>
+<pre class="code" data-lang=""><code>Facts  →  Scan  →  Confirm  →  Report  →  Fix (branch)  →  User steps  →  Re-scan</code></pre>
+<ol><li><strong>Scan:</strong> <code>python3 &lt;skill-dir&gt;/scripts/scan.py &lt;repo&gt;</code> (add <code>--json</code> for machines). It finds signup forms and date-of-birth fields, Google/Adobe font links, session-replay SDKs and their masking options, email-sending code and templates (unsubscribe link, postal address, List-Unsubscribe header), subscribe/checkout buttons and nearby renewal text, and signs of user-generated content and a DMCA/copyright page.</li><li><strong>Confirm:</strong> open every finding. The scanner finds leads; you decide.</li><li><strong>Report:</strong> write <code>legal-audit.md</code> in the repo: one section per risk with status (OK / AT RISK / NOT APPLICABLE / NEEDS THE USER), the evidence (file:line), the law and why it matters, the fix, and what's left.</li><li><strong>Fix on a branch</strong> (<code>legal/vidhi-&lt;date&gt;</code>), one commit per risk, then show the diff. Code and templates only. <strong>Never</strong> write or change legal text (terms, privacy policy, renewal wording beyond the facts) without the user's approval, and <strong>never</strong> invent facts: the postal address, the company name, the DMCA agent and the prices come from the user.</li><li><strong>User steps:</strong> what only the user can do (registering the DMCA agent, paying its fee, choosing a postal address, signing a vendor DPA). Walk them through it; hand any payment or sign-in to them (sutradhar hands those over by itself).</li><li><strong>Re-scan</strong> and update the report.</li></ol>
+<h3 id="the-six-risks"><a class="anchor" href="#the-six-risks">#</a>The six risks</h3>
+<p>Details, laws, sources and code for each are in <a href="https://github.com/Theyashsawarkar/vishvakarma/blob/main/skills/vidhi/references/risks.md"><code>references/risks.md</code></a>. In short:</p>
+<div class="table"><table><thead><tr><th>#</th><th>Risk</th><th>The fix</th><th>Main laws</th></tr></thead><tbody><tr><td>1</td><td>No age gate at signup</td><td>A neutral date-of-birth screen; under-age users blocked or routed to verifiable parental consent; no retry with a new date</td><td>COPPA (US, under 13; amended rule in force since 22 Apr 2026); DPDP (India, under 18, parental consent); GDPR Art. 8 (EU, 13-16 by country)</td></tr><tr><td>2</td><td>Fonts loaded from Google</td><td>Self-host WOFF2 files; no request to fonts.googleapis.com or fonts.gstatic.com</td><td>GDPR: LG München, 3 O 17493/20 (20 Jan 2022), €100 damages for sending a visitor's IP to Google</td></tr><tr><td>3</td><td>Session replay recording everything</td><td>Remove it, or load it only after opt-in consent, with every input masked and sensitive pages excluded</td><td>California CIPA §631 wiretap suits (SB 690, even if enacted, leaves §631 claims standing); GDPR/ePrivacy consent</td></tr><tr><td>4</td><td>Marketing email missing an unsubscribe link or address</td><td>A working unsubscribe link plus the List-Unsubscribe and List-Unsubscribe-Post headers (RFC 8058); a valid postal address in every marketing email; opt-outs honoured within 2 days</td><td>CAN-SPAM (up to $53,088 per email in 2026); Gmail and Yahoo bulk-sender rules</td></tr><tr><td>5</td><td>Renewal terms far from the subscribe button</td><td>Price, billing interval, "renews until you cancel", and how to cancel, in plain text right next to the button; express consent (an unticked checkbox or an unambiguous button); confirmation email; online cancellation</td><td>California ARL (Bus. & Prof. Code §17600+, amended by AB 2863, from 1 Jul 2025); FTC ROSCA</td></tr><tr><td>6</td><td>No registered DMCA agent</td><td>Register the agent in the Copyright Office's DMCA directory ($6, renew every 3 years), publish the same details on the site, and adopt a repeat-infringer policy</td><td>17 U.S.C. §512(c)(2), §512(i); 37 CFR 201.38</td></tr></tbody></table></div>
+<h3 id="how-it-fits-our-other-rules"><a class="anchor" href="#how-it-fits-our-other-rules">#</a>How it fits our other rules</h3>
+<ul><li><strong>Fonts:</strong> the same fix as vega §2.6 (speed). Do them together.</li><li><strong>Forms:</strong> the age screen uses the premium picker rule (no native date input, no browser validation bubbles) and the caret rule.</li><li><strong>Secrets:</strong> a replay vendor key or a mail provider key never enters the repo; the user's postal address goes in config, not hard-coded in templates committed to a public repo.</li><li><strong>Kīrti</strong> (when installed): a finished audit with real before → after counts (e.g. "6 risks at risk → 0") is a win; hand it over without any client names in public text.</li></ul>
+<h3 id="report-template"><a class="anchor" href="#report-template">#</a>Report template</h3>
+<pre class="code" data-lang="markdown"><code># Legal audit (vidhi) · &lt;repo&gt; · &lt;date&gt;
+Not legal advice. Facts used: users in &lt;…&gt;; audience &lt;…&gt;; marketing email &lt;yes/no&gt;; subscriptions &lt;yes/no&gt;; user content &lt;yes/no&gt;.
+
+| # | Risk | Status | Evidence | Fixed in | Left for you |
+| 1 | Age gate | AT RISK → OK | src/auth/Signup.tsx:42 | a1b2c3d | Parental-consent flow if under-18s in India |
+…</code></pre></article>
+</main>
+<footer class="signoff">
+  <p class="sig">— Yash</p>
+  <p class="note">Thanks for looking. vishvakarma is one of the tools I use every day in Vayu, and it's free and open source: use it on its own, or with the whole desktop.</p>
+  <div class="row">
+    <span class="small">© 2026 · <a href="https://theyashsawarkar.dev/">Yash Sawarkar</a> · part of <a href="https://vayu.theyashsawarkar.dev/">Vayu</a> · MIT licence</span>
+    <nav class="links" aria-label="Project">
+      <a class="fl gh" href="https://github.com/Theyashsawarkar/vishvakarma" aria-label="GitHub"><span class="ic"><svg class="" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></span><span class="lb" aria-hidden="true"><span class="t">GitHub</span></span></a>
+      <a class="fl rel" href="https://github.com/Theyashsawarkar/vishvakarma/releases" aria-label="Releases"><span class="ic"><svg class="" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.2 7.2a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.2-7.2a1 1 0 0 1-.3-.7Z"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/></svg></span><span class="lb" aria-hidden="true"><span class="t">Releases</span></span></a>
+      <a class="fl bug" href="https://github.com/Theyashsawarkar/vishvakarma/issues" aria-label="Report a problem"><span class="ic"><svg class="" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6.5V5a4 4 0 0 1 8 0v1.5"/><rect x="6" y="6.5" width="12" height="13" rx="6"/><path d="M12 11v8.5M3 12h3M18 12h3M4 7l2.5 1.5M20 7l-2.5 1.5M4 18l2.5-1.5M20 18l-2.5-1.5"/></svg></span><span class="lb" aria-hidden="true"><span class="t">Report a problem</span></span></a>
+    </nav>
+  </div>
+</footer>
+<nav class="dock" aria-label="Sections">
+  <a class="home" href="../index.html#top" aria-label="vishvakarma, to the top"><img src="../assets/logo.svg" alt="" width="34" height="34"></a>
+  <div class="tabs">
+    <a href="../index.html"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9.5v5l4.5-2.5Z" fill="currentColor"/></svg><span class="lb">Home</span></a>
+    <a href="../guide.html"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5c3-1.3 6.2-1.3 9.5.8 3.3-2.1 6.5-2.1 9.5-.8v13c-3-1.3-6.2-1.3-9.5.8-3.3-2.1-6.5-2.1-9.5-.8Z"/><path d="M12 6.3v13"/></svg><span class="lb">Guide</span></a>
+    <a href="../changelog.html"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.2 7.2a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.2-7.2a1 1 0 0 1-.3-.7Z"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/></svg><span class="lb">Changelog</span></a>
+    <a href="../adr/index.html"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M14 3.5V8h4M8.5 12.5h7M8.5 16h5"/></svg><span class="lb">Decisions</span></a>
+    <a href="../skills/index.html" class="on" aria-current="page"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 8.5 12 13.5l9.5-5Z"/><path d="m2.5 12.5 9.5 5 9.5-5M2.5 16.5l9.5 5 9.5-5"/></svg><span class="lb">Skills</span></a>
+    <a href="https://github.com/Theyashsawarkar/vishvakarma"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg><span class="lb">GitHub</span></a>
+  </div>
+</nav>
+</body>
+</html>

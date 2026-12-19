@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>kirti · vishvakarma</title>
+<meta name="description" content="Every skill and tool, in every AI agent: Claude Code on every account, Codex, opencode, Gemini CLI, in every session.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="kirti · vishvakarma">
+<meta property="og:description" content="Every skill and tool, in every AI agent: Claude Code on every account, Codex, opencode, Gemini CLI, in every session.">
+<meta property="og:image" content="https://vishvakarma.theyashsawarkar.dev/assets/tour/poster.webp">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/tiro-vayu.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* the page waits, hidden, for its fonts (home.js then adds "ready"); if that never comes, show it anyway */
+document.documentElement.classList.add("js");setTimeout(function(){document.documentElement.classList.add("ready")},2500)</script>
+<link rel="stylesheet" href="../assets/home.css">
+<script src="../assets/home.js" defer></script>
+</head>
+<body id="top">
+<canvas class="breeze" aria-hidden="true"></canvas>
+<header class="doc-head wrap">
+  <a class="brand" href="../index.html" aria-label="vishvakarma, home"><img class="logo tile" src="../assets/logo.svg" alt="" width="56" height="56"><span aria-hidden="true">vishvakarma</span></a>
+  <h1>kirti</h1>
+  
+</header>
+<main class="doc wrap">
+  
+  <article class="prose"><p class="n"><a href="index.html">← All skills</a></p><h2><code>kirti</code></h2><p class="lead">Hand finished work to Kīrti, the tool that turns the user&#x27;s real achievements into blog posts, LinkedIn and X posts and résumé notes - `kirti idea` for a story (a measurable improvement, a hard bug found, a feature or tool shipped, a migration), `kirti win` for a smaller one-liner, `kirti revise` when the user wants a post or blog post changed, `kirti show/blog/skip`. Use before ending any task that produced something worth telling (without being asked, if the user&#x27;s instructions say so), and whenever the user asks to change, check, skip or see a post, blog post or story.</p><blockquote><p><b>Use it</b>: ask any agent in your own words. It picks this skill by the description above, opens these instructions and follows them. Already in every agent vishvakarma syncs.</p></blockquote><h3>Files</h3><ul><li><a href="https://github.com/Theyashsawarkar/vishvakarma/blob/main/skills/kirti/SKILL.md"><code>SKILL.md</code></a> the instructions</li></ul><h2 id="kīrti-wins-become-stories"><a class="anchor" href="#kīrti-wins-become-stories">#</a>Kīrti: wins become stories</h2>
+<p><em>Kīrti</em> (कीर्ति) is renown, the good name that work earns. Kīrti is the only way the user's achievements reach their blog, LinkedIn and X, and their résumé notes. You hand it the facts; it writes, checks and schedules.</p>
+<h3 id="hand-over-a-story"><a class="anchor" href="#hand-over-a-story">#</a>Hand over a story</h3>
+<p>When you finish something worth telling (a measurable improvement, a hard bug found, a feature or tool shipped, a migration done):</p>
+<pre class="code" data-lang="sh"><code>kirti idea $&#x27;&lt;title&gt;\n&lt;what happened, before -&gt; after numbers&gt;&#x27; --file &lt;report or notes&gt; --image &lt;clean picture&gt;</code></pre>
+<ul><li>The files are copied privately; write a short notes <code>.md</code> if there's no report.</li><li>An image, if any, must be clean: no names, IDs or URLs.</li><li><strong>Real numbers only</strong>: ones you measured or read. Never guess a metric.</li><li>Tell the user what you handed over (the idea's number).</li></ul>
+<p>A smaller achievement that isn't a story:</p>
+<pre class="code" data-lang="sh"><code>kirti win &#x27;&lt;one line&gt;&#x27; --metric &#x27;&lt;before -&gt; after&gt;&#x27; --tag &lt;Skill&gt; --day &lt;YYYY-MM-DD&gt;</code></pre>
+<p>Work stories may name the employer, a client or a repo inside the files: Kīrti keeps them private and holds any public text that names them. Never put a secret (key, token) in a brief.</p>
+<h3 id="never-post-yourself"><a class="anchor" href="#never-post-yourself">#</a>Never post yourself</h3>
+<p>Kīrti writes the blog post first, then the posts, and schedules them. The user has approved everything ahead; <strong>their power is the veto</strong>: each post's notice comes 12 hours before it goes out, and they skip it (<code>kirti skip &lt;id&gt;</code>) if it mustn't go online. Never ask them to approve, and never leave posts waiting as drafts for them.</p>
+<h3 id="changing-a-post"><a class="anchor" href="#changing-a-post">#</a>Changing a post</h3>
+<p>When the user asks for a change ("make the hook sharper", "drop the second paragraph", "fix the number in the blog"):</p>
+<pre class="code" data-lang="sh"><code>kirti revise &lt;post id&gt; &#x27;&lt;what to change&gt;&#x27;      # --blog to change the blog post too</code></pre>
+<p>Kīrti rewrites only that, from the story's own files and facts, checks it again and keeps its slot; a skipped or held post is scheduled again. <code>kirti show &lt;id&gt;</code> and <code>kirti blog &lt;id&gt;</code> show the story.</p>
+<h3 id="the-rules-kīrti-enforces-never-work-around-them"><a class="anchor" href="#the-rules-kīrti-enforces-never-work-around-them">#</a>The rules Kīrti enforces (never work around them)</h3>
+<ul><li><strong>One story, three places, one day:</strong> the blog post plus the X and LinkedIn posts linking it, all telling the same story (the posts are the blog cut short). The blog page is up at its fixed URL once scheduled and listed from 00:05 that day; X and LinkedIn post at the same time that day (10:00 IST by default). A story with no blog post gets no slot; moving one version moves the story.</li><li><strong>Its own titles and pictures for each place</strong> (through the <code>akarshan</code> skill, which you also use for any title, hook, thumbnail or cover anywhere): a 4:5 picture each for LinkedIn and X, a 16:9 blog cover, a 1200 × 630 link preview; a search title and description, a preview title, LinkedIn's first 140 characters and X's first line. Percentages up front, exact figures in the middle ("~80% less waiting", never "80% faster" for a time cut). Proof, not words: a real before → after or the real thing marked up; colour is the mood (red broke, yellow stuck, green a win, peach a gotcha); readable at phone size. No code, raw screenshots, placeholders, bare logos or blurred gradients. Every number is in the story's facts. No cover, no slot.</li><li><strong>It runs in the cloud:</strong> <code>kirti sync</code> puts each scheduled story on the sites' own schedulers, so it goes out with the laptop off. A post in a site's queue is changed or cancelled there, never by Kīrti's timers too.</li></ul></article>
+</main>
+<footer class="signoff">
+  <p class="sig">— Yash</p>
+  <p class="note">Thanks for looking. vishvakarma is one of the tools I use every day in Vayu, and it's free and open source: use it on its own, or with the whole desktop.</p>
+  <div class="row">
+    <span class="small">© 2026 · <a href="https://theyashsawarkar.dev/">Yash Sawarkar</a> · part of <a href="https://vayu.theyashsawarkar.dev/">Vayu</a> · MIT licence</span>
+    <nav class="links" aria-label="Project">
+      <a class="fl gh" href="https://github.com/Theyashsawarkar/vishvakarma" aria-label="GitHub"><span class="ic"><svg class="" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></span><span class="lb" aria-hidden="true"><span class="t">GitHub</span></span></a>
+      <a class="fl rel" href="https://github.com/Theyashsawarkar/vishvakarma/releases" aria-label="Releases"><span class="ic"><svg class="" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.2 7.2a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.2-7.2a1 1 0 0 1-.3-.7Z"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/></svg></span><span class="lb" aria-hidden="true"><span class="t">Releases</span></span></a>
+      <a class="fl bug" href="https://github.com/Theyashsawarkar/vishvakarma/issues" aria-label="Report a problem"><span class="ic"><svg class="" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6.5V5a4 4 0 0 1 8 0v1.5"/><rect x="6" y="6.5" width="12" height="13" rx="6"/><path d="M12 11v8.5M3 12h3M18 12h3M4 7l2.5 1.5M20 7l-2.5 1.5M4 18l2.5-1.5M20 18l-2.5-1.5"/></svg></span><span class="lb" aria-hidden="true"><span class="t">Report a problem</span></span></a>
+    </nav>
+  </div>
+</footer>
+<nav class="dock" aria-label="Sections">
+  <a class="home" href="../index.html#top" aria-label="vishvakarma, to the top"><img src="../assets/logo.svg" alt="" width="34" height="34"></a>
+  <div class="tabs">
+    <a href="../index.html"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9.5v5l4.5-2.5Z" fill="currentColor"/></svg><span class="lb">Home</span></a>
+    <a href="../guide.html"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5c3-1.3 6.2-1.3 9.5.8 3.3-2.1 6.5-2.1 9.5-.8v13c-3-1.3-6.2-1.3-9.5.8-3.3-2.1-6.5-2.1-9.5-.8Z"/><path d="M12 6.3v13"/></svg><span class="lb">Guide</span></a>
+    <a href="../changelog.html"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.2 7.2a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.2-7.2a1 1 0 0 1-.3-.7Z"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/></svg><span class="lb">Changelog</span></a>
+    <a href="../adr/index.html"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M14 3.5V8h4M8.5 12.5h7M8.5 16h5"/></svg><span class="lb">Decisions</span></a>
+    <a href="../skills/index.html" class="on" aria-current="page"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 8.5 12 13.5l9.5-5Z"/><path d="m2.5 12.5 9.5 5 9.5-5M2.5 16.5l9.5 5 9.5-5"/></svg><span class="lb">Skills</span></a>
+    <a href="https://github.com/Theyashsawarkar/vishvakarma"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg><span class="lb">GitHub</span></a>
+  </div>
+</nav>
+</body>
+</html>

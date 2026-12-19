@@ -2,6 +2,29 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.19.0 -- 2026-12-19
+
+**The stack**: vishvakarma now owns the whole agent setup, declared in files you keep in git (ADRs 9-11).
+
+- **`stack.toml`** declares third-party skill sources (a git repo + folders), Claude Code plugins and their
+  marketplaces and options, remote MCP servers (`url`), hooks, `[claude]` settings, the CLIs skills need, and
+  description overrides; **`stack.lock`** pins every source to a commit. `sync` clones, checks out the locked
+  commit and runs a source's `setup` once per commit.
+- **`vishvakarma update`** moves a source forward only after showing what it brings in: files touched, and every
+  added hook, MCP server, install script, shell pipe, binary, network call, `eval` or secret read.
+- **Packs**: every skill, plugin and server belongs to one; `core` and `always` packs are everywhere, the rest come
+  on per project with `vishvakarma use` (detected from the project's dependencies), kept out of git by
+  `.git/info/exclude`. `vishvakarma packs`, `vishvakarma pack NAME on|off`.
+- **One writer for `~/.claude/settings.json`**: declared plugins, marketplaces, plugin options, hooks and settings
+  keys, under ADR 4's rule (an identical hook is adopted, your own different value wins).
+- **Fragments**: other tools declare their part in `~/.local/share/vishvakarma.d/*.toml`.
+- **Doctor** checks pins, missing tools, plugins outside the stack, folders nobody manages, and the always-on
+  description budget.
+- Profiles sharing `~/.claude`'s folders are written once, and writes go through symlinks instead of replacing them.
+- **New skills**: `shilpa` (design: lanes, plugins, gates, the house rules in full), `vega` (31 speed practices,
+  measure first, with a code scanner), `vidhi` (six legal risks before launch, with a scanner and sources) and
+  `kirti` (handing wins to Kīrti).
+
 ## v0.18.1 -- 2026-12-15
 
 Fixes the gate refusing honest text (found re-queueing 37 stories):
