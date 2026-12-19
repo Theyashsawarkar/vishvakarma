@@ -29,6 +29,10 @@ The trail (ADR 13; `[log] dir` in stack.toml keeps it in your stack's git repo):
   vishvakarma snapshot [--commit]   today's setup, yesterday's spend (ccusage), skills' 7-day use (/skill-doctor)
   vishvakarma stats [--days N]      the snapshots as a trend
 
+On its own (ADR 14; [auto] in stack.toml turns parts off):
+  vishvakarma auto [-n]             take clean updates, tune the listing from use, report problems (-n: only say)
+  vishvakarma daily                 snapshot, auto, then commit (and push) the trail: what the daily timer runs
+
 Skills are folders with a SKILL.md (the open Agent Skills format): Vayu's
 ship in {os.path.join(REPO, "skills")}, yours go in {os.path.join(config_dir(), "skills")}.
 MCP servers come from mcp.toml there and in {config_dir()}."""
@@ -165,7 +169,7 @@ def pack_cmd(name: str, on: bool) -> int:
 
 
 def use_cmd(rest: list[str]) -> int:
-    off_, add, auto, dry = [], [], False, False
+    off_, add, auto, dry, quiet = [], [], False, False, False
     it = iter(rest)
     for a in it:
         if a == "--off":
@@ -174,13 +178,21 @@ def use_cmd(rest: list[str]) -> int:
             auto = True
         elif a in ("-n", "--dry-run"):
             dry = True
+        elif a in ("-q", "--quiet"):
+            quiet = True
         else:
             add.append(a)
     try:
-        changes, packs = ops.use(os.getcwd(), add, off_, auto or not (add or off_), dry)
+        changes, packs = ops.use(os.getcwd(), add, off_, auto or not (add or off_), dry, quiet)
     except (ValueError, OSError) as e:
+        if quiet:   # the SessionStart hook: never a noisy start
+            return 0
         print(f"vishvakarma: {e}", file=sys.stderr)
         return 1
+    if quiet:
+        if changes:
+            print(f"vishvakarma: packs {', '.join(packs)} on here (next session has their skills and plugins)")
+        return 0
     for c in changes:
         print("  " + c)
     print(f"packs here: {', '.join(packs) or 'none beyond the ones on everywhere'}")
@@ -338,6 +350,45 @@ def stats_cmd(rest: list[str]) -> int:
     return 0
 
 
+def print_auto(r: dict, dry: bool) -> None:
+    u, li = r["updates"], r["listing"]
+    say = "would take" if dry else "took"
+    for x in u["taken"]:
+        print(f"update: {say} {x['source']} {x['from'][:9]} -> {x['to'][:9]} ({x['files']} file(s), nothing risky)")
+    for x in u["held"]:
+        print(f"update: held {x['source']} at {x['from'][:9]}: adds " + ", ".join(f"{k} {n}" for k, n in x["flags"].items()))
+    for e in u["errors"]:
+        print(f"update: ✗ {e}")
+    if not (u["taken"] or u["held"] or u["errors"]):
+        print("updates: every source is at its newest" if st_auto()["updates"] == "clean" else "updates: manual ([auto] updates)")
+    print(f"listing: {li['status']}" + (f"; name-only: {', '.join(li['named'])}" if li["named"] else "") +
+          (f"; listed again: {', '.join(li['restored'])}" if li["restored"] else ""))
+    print("health: " + ("✓ no problems" if not r["problems"] else "✗ " + "; ".join(r["problems"])))
+
+
+def st_auto() -> dict:
+    from . import stack as st
+    return st.auto_settings()
+
+
+def auto_cmd(rest: list[str]) -> int:
+    from . import auto
+    dry = "-n" in rest or "--dry-run" in rest
+    r = auto.run(dry=dry)
+    print_auto(r, dry)
+    return 1 if r["problems"] else 0
+
+
+def daily_cmd(rest: list[str]) -> int:
+    from . import auto, trail
+    code = snapshot_cmd([a for a in rest if a != "--commit"])
+    r = auto.run()
+    print_auto(r, False)
+    cfg = trail.settings()
+    print(trail.commit(f"Trail: daily {__import__('datetime').date.today().isoformat()}", push=bool(cfg.get("push"))))
+    return code
+
+
 def main(argv: list[str]) -> int:
     move_former()
     cmd, rest = (argv[0], argv[1:]) if argv else ("", [])
@@ -381,6 +432,10 @@ def main(argv: list[str]) -> int:
         return snapshot_cmd(rest)
     if cmd == "stats":
         return stats_cmd(rest)
+    if cmd == "auto":
+        return auto_cmd(rest)
+    if cmd == "daily":
+        return daily_cmd(rest)
     if cmd == "path":
         if rest:
             match = [s for s in skills() if s.name == rest[0]]

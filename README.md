@@ -326,6 +326,29 @@ push = true                         # vishvakarma snapshot --commit pushes as we
 | `vishvakarma snapshot [--commit] [--no-usage]` | today's snapshot (the `vishvakarma-snapshot.timer` takes one daily and commits it) |
 | `vishvakarma stats [--days N]` | the snapshots as a trend: always-on tokens, cost, sessions, cache-read share, most and never used skills |
 
+## On its own
+
+Once set up, nothing here needs you day to day (ADR [14](docs/adr/0014-self-tuning.md)):
+
+| When | What happens |
+| --- | --- |
+| Every login | `vishvakarma sync`: every agent gets what the stack declares |
+| A Claude Code session starts in a git repo | its packs come on if its dependencies call for them (a background hook; the next session has them) |
+| Every night (`vishvakarma-snapshot.timer`, 00:20) | `vishvakarma daily`: the snapshot; updates whose vetting is clean are taken, risky ones are held and you get one notification; never-used skills go name-only after 30 days of snapshots (and back when used); doctor's problems become a notification; the trail, stack.lock and auto.toml are committed and pushed |
+
+What it decided on its own is in `auto.toml` (stack.toml always wins over it) and on the trail.
+Left to you on purpose: a risky update (`vishvakarma update NAME`), sign-ins, root installs.
+
+```toml
+[auto]                       # every key optional; these are the defaults
+packs = true                 # packs at session start
+updates = "clean"            # "off": all updates by hand
+listing = true
+unused_days = 30
+keep = ["dsr"]               # never named-only (the doors always are kept)
+notify = true
+```
+
 ## Vayu's skills
 
 <!-- skills: written by scripts/site.py from skills/ -->

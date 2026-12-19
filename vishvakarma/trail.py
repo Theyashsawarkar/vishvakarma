@@ -203,7 +203,12 @@ def commit(message: str, push: bool) -> str:
     if top.returncode != 0:
         return "not in a git repo: kept on disk only"
     root = top.stdout.strip()
-    subprocess.run(["git", "-C", root, "add", "--", os.path.relpath(d, root)], capture_output=True)
+    paths = [os.path.relpath(d, root)]
+    for f in ("stack.lock", "auto.toml", "packs.toml"):   # what the daily run may have changed besides the trail
+        p = os.path.join(config_dir(), f)
+        if os.path.exists(p) and os.path.realpath(p).startswith(os.path.realpath(root) + os.sep):
+            paths.append(os.path.relpath(p, root))
+    subprocess.run(["git", "-C", root, "add", "--", *paths], capture_output=True)
     if subprocess.run(["git", "-C", root, "diff", "--cached", "--quiet"]).returncode == 0:
         return "nothing new to commit"
     r = subprocess.run(["git", "-C", root, "commit", "-q", "-m", message], capture_output=True, text=True)

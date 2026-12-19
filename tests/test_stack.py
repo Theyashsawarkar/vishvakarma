@@ -143,7 +143,8 @@ class Stack(unittest.TestCase):
         h.stack(trimmed.replace('[plugins."pony@pony"]', '[plugins."pony@pony"]\nenabled = false'))
         h.run_env("sync")
         s = h.json(".claude/settings.json")
-        self.assertNotIn("hooks", s)
+        self.assertNotIn("PostToolUse", s["hooks"])                      # ours, removed
+        self.assertEqual(list(s["hooks"]), ["SessionStart"])              # vishvakarma's own packs hook ([auto] packs)
         self.assertIs(s["enabledPlugins"]["pony@pony"], False)
         self.assertNotIn("cleanupPeriodDays", s)
 

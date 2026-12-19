@@ -260,13 +260,22 @@ def json_changed(path: str, data: dict) -> bool:
     return read_json(path) != data
 
 
-def use(root: str, add: list[str], remove: list[str], auto: bool, dry: bool = False) -> tuple[list[str], list[str]]:
-    """Changes which packs are on in the project at `root`. (changes, packs now on)"""
+def use(root: str, add: list[str], remove: list[str], auto: bool, dry: bool = False,
+        quiet: bool = False) -> tuple[list[str], list[str]]:
+    """Changes which packs are on in the project at `root`. (changes, packs now on)
+    quiet (the SessionStart hook): outside a git repo, or with nothing new to add, return at once."""
     root = st.project_root(root)
-    w = wanted(write=not dry)
     state = load_state()
     projects = state.setdefault("projects", {})
     owned = projects.get(root, {})
+    if quiet:
+        if not os.path.exists(os.path.join(root, ".git")) or os.path.realpath(root) == os.path.realpath(HOME):
+            return [], owned.get("packs", [])
+        stk = st.load()
+        new = set(st.detect(stk, root)) - set(owned.get("packs", [])) - st.everywhere(stk)
+        if not new and not add and not remove:
+            return [], owned.get("packs", [])
+    w = wanted(write=not dry)
     packs = set(owned.get("packs", [])) | set(add) | (set(st.detect(w.stack, root)) if auto else set())
     packs -= set(remove)
     packs -= w.everywhere

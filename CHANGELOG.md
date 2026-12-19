@@ -2,6 +2,18 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.22.0 -- 2026-12-19
+
+**On its own** (ADR 14): the stack keeps itself right without being asked.
+
+- A Claude Code session that starts in a git repo turns on the packs its dependencies call for (a background
+  SessionStart hook; `use --auto --quiet` is silent and instant when there's nothing to add).
+- `vishvakarma daily` (the nightly timer now runs it): the snapshot, then `vishvakarma auto`: clean updates taken,
+  risky ones held with one notification per upstream commit, never-used skills listed by name only after
+  `unused_days` of snapshots (and listed again once used) in `auto.toml`, doctor's problems as a notification;
+  then the trail, stack.lock and auto.toml committed and pushed.
+- `[auto]` in stack.toml turns any of it off; `vishvakarma auto -n` shows what it would do.
+
 ## v0.21.1 -- 2026-12-19
 
 - `vishvakarma log` shows an entry's note and references (a baseline written by hand, for instance).

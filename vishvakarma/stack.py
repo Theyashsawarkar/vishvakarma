@@ -79,11 +79,28 @@ def merge(base: dict, more: dict) -> dict:
     return out
 
 
+def auto_file() -> str:
+    """What vishvakarma tuned on its own (ADR 14): between the fragments and stack.toml, so yours always wins."""
+    return os.path.join(config_dir(), "auto.toml")
+
+
 def raw() -> dict:
     data: dict = {}
     for path in sorted(glob.glob(os.path.join(fragments_dir(), "*.toml"))):
         data = merge(data, _toml(path))
+    data = merge(data, _toml(auto_file()))
     return merge(data, _toml(stack_file()))
+
+
+DOORS = ["shilpa", "vega", "vidhi", "agni-pariksha", "kirti"]
+
+
+def auto_settings(d: dict | None = None) -> dict:
+    """[auto]: what runs on its own. Everything on by default; set a key false to keep it manual."""
+    a = ((d if d is not None else raw()).get("auto")) or {}
+    return {"packs": a.get("packs", True), "updates": a.get("updates", "clean"), "listing": a.get("listing", True),
+            "unused_days": int(a.get("unused_days", 30)), "keep": list(dict.fromkeys(DOORS + list(a.get("keep", [])))),
+            "notify": a.get("notify", True)}
 
 
 # ------------------------------------------------------------------ model
@@ -202,6 +219,10 @@ def load() -> Stack:
     hooks = [Hook(n, h["event"], h["command"], h.get("matcher", ""), h.get("timeout"), h.get("status", ""),
                   bool(h.get("async", False)), h.get("if", ""))
              for n, h in (d.get("hooks") or {}).items() if h.get("event") and h.get("command") and h.get("enabled", True)]
+    if auto_settings(d)["packs"]:
+        # A new project gets its packs when a session starts in it (in the background: it never holds up a start).
+        hooks.append(Hook("vishvakarma-packs", "SessionStart", "~/.local/bin/vishvakarma use --auto --quiet",
+                          "startup", 60, "", True))
     listing = {n: str(v["listing"]) for n, v in (d.get("skills") or {}).items()
                if v.get("listing") in ("on", "name-only", "user-invocable-only", "off")}
     rules = {n: os.path.expanduser(str(r["file"])) for n, r in (d.get("rules") or {}).items()
