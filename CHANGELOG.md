@@ -4,6 +4,11 @@ Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init_
 
 ## Unreleased
 
+- **prastāva**, a new skill: proposal and cold outreach mails that get replies (a freelancer answering a posted
+  project or job, a pitch to a client). One mail per recipient, tailored to their post and their business, on an
+  evidence-based skeleton (subject 3-5 words, body 90-130 plain words, the first line about them, one or two proofs with
+  links, a small first step, one interest question, "Thanks,"), a checklist, a test to yourself before sending, and one
+  or two follow-ups. `references/research.md` holds the studies and datasets behind every rule, with their strength.
 - The app's terminal tests (the Packs tab, the start-up screen) run with only their throwaway HOME: GitHub's runners
   set `XDG_CONFIG_HOME`, so the app read the runner's config instead and the Packs-tab test failed in CI since
   v0.22.1, while the app itself was fine.
