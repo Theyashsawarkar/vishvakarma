@@ -2,7 +2,7 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
-## Unreleased
+## v0.25.0 -- 2026-12-24
 
 - **prastāva**, a new skill: proposal and cold outreach mails that get replies (a freelancer answering a posted
   project or job, a pitch to a client). One mail per recipient, tailored to their post and their business, on an
