@@ -13,6 +13,7 @@ import datetime as dt
 import fcntl
 import hashlib
 import json
+import math
 import os
 import re
 import signal
@@ -96,11 +97,16 @@ def config(target):
             sys.exit(f"{path}: every check and measure needs a name and a run")
         if any(k in x and (isinstance(x[k], bool) or not isinstance(x[k], (int, float))) for k in ("timeout", "runs", "worse", "noise")):
             sys.exit(f"{path}: {x['name']!r}: timeout, runs, worse and noise are numbers")
+        odd = set(x) - {"name", "run", "quick", "timeout", "unit", "runs", "max", "worse", "noise"}
+        if odd:
+            sys.exit(f"{path}: {x['name']!r} has {', '.join(sorted(odd))}: not a key it knows")
         if names.count(x["name"]) > 1:
             sys.exit(f"{path}: two are called {x['name']!r}")
     for m in c.get("measure", []):
-        if not isinstance(m.get("max"), (int, float)):
+        if not isinstance(m.get("max"), (int, float)) or not math.isfinite(m["max"]):
             sys.exit(f"{path}: measure {m['name']!r} needs a max")
+        if not isinstance(m.get("runs", 3), int):
+            sys.exit(f"{path}: {m['name']!r}: runs is a whole number")
     return c
 
 
@@ -126,7 +132,7 @@ def sh(cmd, cwd, timeout):
 def reading(out):
     """The number on the last line, or None when there isn't exactly one: "1,250 ms" is 1250, and a date beside it is a guess."""
     last = out.strip().splitlines()[-1:] or [""]
-    nums = re.findall(r"-?\d+(?:,\d{3})*(?:\.\d+)?(?:[eE][-+]?\d+)?", last[0])
+    nums = re.findall(r"-?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?", last[0])
     return float(nums[0].replace(",", "")) if len(nums) == 1 else None
 
 

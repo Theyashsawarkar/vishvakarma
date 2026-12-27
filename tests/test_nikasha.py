@@ -146,13 +146,17 @@ class Gate(unittest.TestCase):
         self.assertEqual(len(state["runs"]), 1)
 
     def test_a_reading_is_the_one_number_on_the_last_line(self):
-        for out, value in (("90 of 100\n1,250 ms\n", 1250), ("5e-05", 5e-05), ("-3.5", -3.5), ("took 900 ms, run 2026-12-27", None),
+        for out, value in (("90 of 100\n1,250 ms\n", 1250), ("5e-05", 5e-05), (".5 s", 0.5), ("-3.5", -3.5),
+                           ("took 900 ms, run 2026-12-27", None),
                            ("", None), ("fine", None)):
             self.assertEqual(nikasha.reading(out), value, out)
 
     def test_what_it_would_not_check_is_refused(self):
         for text, said in ((TOML.replace("[[measure]]", "[[measures]]"), "measures"), ("[check]\nname = 'a'\nrun = 'b'\n", "check"),
-                           (TOML.replace("runs = 1", "runs = '3'"), "numbers"), (TOML.replace("quick = true", ""), "nothing was checked")):
+                           (TOML.replace("runs = 1", "runs = '3'"), "numbers"),
+                           (TOML.replace("runs = 1", "runs = 2.5"), "whole"),
+                           (TOML.replace("max = 100", "max = nan"), "needs a max"), (TOML.replace("worse", "wrose"), "wrose"),
+                           (TOML.replace("quick = true", ""), "nothing was checked")):
             with open(os.path.join(self.repo, "nikasha.toml"), "w") as f:
                 f.write(text % "true" if "%s" in text else text)
             with self.assertRaises(SystemExit) as e:
