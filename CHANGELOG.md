@@ -9,6 +9,8 @@ Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init_
   and upgrade trials are in `references/trials.md`, agni-pariksha's panel must be green on the same commit, and a pass is
   remembered by commit. Vayu's pre-push hook refuses a `v*` tag that never passed. No published skill did this: the ones
   found are checklists that measure nothing.
+  Reviewed by its own panel before this release: a repository git can't read is not clean, a reading is the one number on
+  the last line, unknown tables are refused, a pass written by another worktree meanwhile stays.
 
 ## v0.25.0 -- 2026-12-24
 

@@ -46,7 +46,7 @@ timeout = 300           # seconds (default 600)
 
 [[measure]]
 name = &quot;start&quot;
-run = &quot;node tests/bench/start.mjs&quot;   # the last number it prints is the reading
+run = &quot;node tests/bench/start.mjs&quot;   # its last line is the reading
 unit = &quot;ms&quot;
 runs = 5                # the median counts
 max = 800               # never above this
@@ -70,7 +70,7 @@ python3 &quot;$N&quot; gate     # PASSED only if all of it, and the panel, is gr
 <h3 id="report"><a class="anchor" href="#report">#</a>Report</h3>
 <p>What ran, what it found, before → after for each measure, what was not tested and why. A failed or skipped check is said first.</p>
 <h3 id="never"><a class="anchor" href="#never">#</a>Never</h3>
-<ul><li>Never raise a budget, loosen a check or delete a test to pass. A budget that is wrong is changed in its own commit with the reason.</li><li>Never call a check passed that was skipped or run on another commit.</li><li>Never test on the user's accounts, data or screen.</li><li>Never push past the hook with <code>--no-verify</code>.</li><li>A pass is not permission: releasing still needs the user's OK.</li></ul></article>
+<ul><li>Never raise a budget, loosen a check or delete a test to pass. A budget that is wrong is changed in its own commit with the reason.</li><li>Never call a check passed that was skipped or run on another commit.</li><li>Never test on the user's accounts, data or screen.</li><li>Never run a <code>nikasha.toml</code> you haven't read in a repo or PR that isn't yours: its lines are shell commands.</li><li>Never push past the hook with <code>--no-verify</code>.</li><li>A pass is not permission: releasing still needs the user's OK.</li></ul></article>
 </main>
 <footer class="signoff">
   <p class="sig">— Yash</p>

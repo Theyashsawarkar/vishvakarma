@@ -1,5 +1,6 @@
 """nikasha's gate: a pass belongs to one clean commit, budgets hold against the last release."""
 import io
+import json
 import os
 import subprocess
 import sys
@@ -97,7 +98,7 @@ class Gate(unittest.TestCase):
 
     def test_a_broken_measure_fails(self):
         self.commit(speed="no number here")
-        self.assertIn("printed no number", self.do("run")[1])
+        self.assertIn("must hold one number", self.do("run")[1])
         self.assertEqual(self.do("gate", "--no-panel", "x")[0], 1)
 
     def test_a_failing_check_and_quick(self):
@@ -120,6 +121,70 @@ class Gate(unittest.TestCase):
         self.commit(speed="50", check="echo x > left-behind")
         self.assertIn("changed while the checks ran", self.do("run")[1])
 
+    def test_a_repository_git_cannot_read_is_not_clean(self):
+        with open(os.path.join(self.repo, ".git", "index"), "wb") as f:
+            f.write(b"broken")
+        for args in (["run"], ["gate", "--no-panel", "test"]):
+            with self.assertRaises(SystemExit) as e:
+                nikasha.main(["--target", self.repo, *args])
+            self.assertIn("git status failed", str(e.exception))
+
+    def test_a_long_run_keeps_what_another_worktree_wrote_meanwhile(self):
+        path = os.environ["NIKASHA_STATE"]
+        other = "import json,os; p=os.environ['NIKASHA_STATE']; json.dump({'runs': {}, 'passed': {'f00': {'at': 'x'}}}, open(p, 'w'))"
+        with open(os.path.join(self.repo, "extra"), "w") as f:
+            f.write(other)
+        with open(os.path.join(self.repo, "nikasha.toml"), "w") as f:
+            f.write(TOML % "python3 extra")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "check that writes")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(nikasha.main(["--target", self.repo, "run"]), 0)
+        with open(path) as f:
+            state = json.load(f)
+        self.assertIn("f00", state["passed"])
+        self.assertEqual(len(state["runs"]), 1)
+
+    def test_a_reading_is_the_one_number_on_the_last_line(self):
+        for out, value in (("90 of 100\n1,250 ms\n", 1250), ("5e-05", 5e-05), ("-3.5", -3.5), ("took 900 ms, run 2026-12-27", None),
+                           ("", None), ("fine", None)):
+            self.assertEqual(nikasha.reading(out), value, out)
+
+    def test_what_it_would_not_check_is_refused(self):
+        for text, said in ((TOML.replace("[[measure]]", "[[measures]]"), "measures"), ("[check]\nname = 'a'\nrun = 'b'\n", "check"),
+                           (TOML.replace("runs = 1", "runs = '3'"), "numbers"), (TOML.replace("quick = true", ""), "nothing was checked")):
+            with open(os.path.join(self.repo, "nikasha.toml"), "w") as f:
+                f.write(text % "true" if "%s" in text else text)
+            with self.assertRaises(SystemExit) as e:
+                nikasha.main(["--target", self.repo, "run", "--quick"])
+            self.assertIn(said, str(e.exception))
+
+    def test_a_tiny_reading_is_read_whole(self):
+        self.commit(speed="5e2")
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(nikasha.main(["--target", self.repo, "run"]), 1)
+        self.assertIn("over its limit", out.getvalue())
+
+    def test_a_damaged_state_says_which_file(self):
+        with open(os.environ["NIKASHA_STATE"], "w") as f:
+            f.write("{")
+        with self.assertRaises(SystemExit) as e:
+            nikasha.main(["--target", self.repo, "status"])
+        self.assertIn(os.environ["NIKASHA_STATE"], str(e.exception))
+
+    def test_stopping_it_stops_the_check(self):
+        mark = os.path.join(self.tmp.name, "mark")
+        with open(os.path.join(self.repo, "nikasha.toml"), "w") as f:
+            f.write(TOML % f"echo $$ > {mark}; sleep 60")
+        p = subprocess.Popen([sys.executable, nikasha.__file__, "--target", self.repo, "run"], stdout=subprocess.DEVNULL)
+        end = time.time() + 10
+        while not (os.path.exists(mark) and os.path.getsize(mark)) and time.time() < end:
+            time.sleep(0.05)
+        with open(mark) as f:
+            pid = f.read().strip()
+        p.terminate()
+        p.wait(10)
+        self.assertFalse(os.path.exists(f"/proc/{pid}"))
 
 if __name__ == "__main__":
     unittest.main()

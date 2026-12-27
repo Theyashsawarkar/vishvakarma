@@ -10,6 +10,7 @@ State: ~/.local/state/nikasha/<repo>-<hash>.json, or $NIKASHA_STATE.
 """
 import argparse
 import datetime as dt
+import fcntl
 import hashlib
 import json
 import os
@@ -30,6 +31,17 @@ def git(target, *args):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
+def tree(target):
+    """(HEAD, has it uncommitted changes); a repository git can't read is no clean one."""
+    out = []
+    for args in (["rev-parse", "HEAD"], ["status", "--porcelain"]):
+        r = subprocess.run(["git", "-C", target, *args], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(f"git {args[0]} failed in {target}: {r.stderr.strip()}")
+        out.append(r.stdout.strip())
+    return out[0], bool(out[1])
+
+
 def state_path(target):
     if os.environ.get("NIKASHA_STATE"):
         return os.environ["NIKASHA_STATE"]
@@ -46,15 +58,22 @@ def load(target):
             return json.load(f)
     except FileNotFoundError:
         return {"runs": {}, "passed": {}}
+    except ValueError as e:
+        sys.exit(f"{state_path(target)} is damaged ({e}): move it aside, then run the gate again")
 
 
-def save(target, state):
+def keep(target, what, commit, entry):
+    """Adds one entry to the state as it is now: another worktree may have written during a long run."""
     path = state_path(target)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(state, f, indent=1, ensure_ascii=False)
-    os.replace(tmp, path)
+    with open(path + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = load(target)
+        state[what][commit] = entry
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(state, f, indent=1, ensure_ascii=False)
+        os.replace(tmp, path)
 
 
 def config(target):
@@ -66,12 +85,17 @@ def config(target):
         sys.exit(f"no nikasha.toml in {target}: write one first (see the skill, step 2)")
     except tomllib.TOMLDecodeError as e:
         sys.exit(f"{path}: {e}")
+    wrong = [k for k in c if k not in ("check", "measure")] + [k for k in ("check", "measure") if not isinstance(c.get(k, []), list)]
+    if wrong:
+        sys.exit(f"{path}: only [[check]] and [[measure]] go here, not {', '.join(wrong)}")
     names = [x.get("name") for x in [*c.get("check", []), *c.get("measure", [])]]
     if not c.get("check"):
         sys.exit(f"{path}: no [[check]]")
     for x in [*c.get("check", []), *c.get("measure", [])]:
         if not x.get("name") or not x.get("run"):
             sys.exit(f"{path}: every check and measure needs a name and a run")
+        if any(k in x and (isinstance(x[k], bool) or not isinstance(x[k], (int, float))) for k in ("timeout", "runs", "worse", "noise")):
+            sys.exit(f"{path}: {x['name']!r}: timeout, runs, worse and noise are numbers")
         if names.count(x["name"]) > 1:
             sys.exit(f"{path}: two are called {x['name']!r}")
     for m in c.get("measure", []):
@@ -99,6 +123,13 @@ def sh(cmd, cwd, timeout):
         return code, out.read()
 
 
+def reading(out):
+    """The number on the last line, or None when there isn't exactly one: "1,250 ms" is 1250, and a date beside it is a guess."""
+    last = out.strip().splitlines()[-1:] or [""]
+    nums = re.findall(r"-?\d+(?:,\d{3})*(?:\.\d+)?(?:[eE][-+]?\d+)?", last[0])
+    return float(nums[0].replace(",", "")) if len(nums) == 1 else None
+
+
 def baseline(target, state, head):
     """The readings of the last commit before HEAD that passed."""
     best = None
@@ -124,7 +155,9 @@ def judge(m, value, base):
 
 def run(target, quick):
     c, state = config(target), load(target)
-    head, dirty = git(target, "rev-parse", "HEAD"), bool(git(target, "status", "--porcelain"))
+    head, dirty = tree(target)
+    if quick and not any(k.get("quick") for k in c["check"]):
+        sys.exit("no check is marked quick: nothing was checked")
     failed, measures = [], {}
     for k in c["check"]:
         if quick and not k.get("quick"):
@@ -143,11 +176,11 @@ def run(target, quick):
             values, why, out = [], "", ""
             for _ in range(max(1, m.get("runs", 3))):
                 code, out = sh(m["run"], target, m.get("timeout", 600))
-                nums = re.findall(r"-?\d+(?:\.\d+)?", out)
-                if code != 0 or not nums:
-                    why = "stopped at its time limit" if code is None else f"exit {code}" if code else "printed no number"
+                value = reading(out)
+                if code != 0 or value is None:
+                    why = "stopped at its time limit" if code is None else f"exit {code}" if code else "its last line must hold one number"
                     break
-                values.append(float(nums[-1]))
+                values.append(value)
             unit = m.get("unit", "")
             if not why:
                 value = statistics.median(values)
@@ -162,14 +195,12 @@ def run(target, quick):
                 print("".join(f"    | {line}\n" for line in out.rstrip().splitlines()[-10:]), end="")
             if why:
                 failed.append(m["name"])
-        after = git(target, "rev-parse", "HEAD"), bool(git(target, "status", "--porcelain"))
-        if after != (head, dirty):
+        if tree(target) != (head, dirty):
             failed.append("clean tree")
             print("  FAILED  the repository changed while the checks ran")
             print("".join(f"    | {line}\n" for line in git(target, "status", "--short").splitlines()[:10]), end="")
-        state["runs"][head] = {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "dirty": dirty,
-                               "failed": failed, "measures": measures}
-        save(target, state)
+        keep(target, "runs", head, {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "dirty": dirty,
+                                    "failed": failed, "measures": measures})
     print(f"{'QUICK' if quick else 'RUN'}: {'FAILED: ' + ', '.join(failed) if failed else 'all ok'}"
           f" on {head[:8]}{' (dirty)' if dirty else ''}")
     return 1 if failed else 0
@@ -178,7 +209,7 @@ def run(target, quick):
 def gate(target, no_panel):
     config(target)
     state, reasons = load(target), []
-    head, dirty = git(target, "rev-parse", "HEAD"), bool(git(target, "status", "--porcelain"))
+    head, dirty = tree(target)
     r = state["runs"].get(head)
     if dirty:
         reasons.append("the working tree has uncommitted changes")
@@ -198,9 +229,8 @@ def gate(target, no_panel):
     if reasons:
         print("NIKASHA: not yet\n" + "\n".join(f"  - {x}" for x in reasons))
         return 1
-    state["passed"][head] = {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
-                             "measures": r["measures"], **({"no_panel": no_panel} if no_panel else {})}
-    save(target, state)
+    keep(target, "passed", head, {"at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+                                  "measures": r["measures"], **({"no_panel": no_panel} if no_panel else {})})
     print(f"NIKASHA: PASSED on {head[:8]}" + (f" (no panel: {no_panel})" if no_panel else ""))
     return 0
 
@@ -233,4 +263,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))   # so a check under way is stopped too (sh's finally)
     sys.exit(main())

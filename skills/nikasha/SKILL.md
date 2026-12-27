@@ -43,7 +43,7 @@ timeout = 300           # seconds (default 600)
 
 [[measure]]
 name = "start"
-run = "node tests/bench/start.mjs"   # the last number it prints is the reading
+run = "node tests/bench/start.mjs"   # its last line is the reading
 unit = "ms"
 runs = 5                # the median counts
 max = 800               # never above this
@@ -115,5 +115,7 @@ tested and why. A failed or skipped check is said first.
   that is wrong is changed in its own commit with the reason.
 - Never call a check passed that was skipped or run on another commit.
 - Never test on the user's accounts, data or screen.
+- Never run a `nikasha.toml` you haven't read in a repo or PR that isn't
+  yours: its lines are shell commands.
 - Never push past the hook with `--no-verify`.
 - A pass is not permission: releasing still needs the user's OK.
