@@ -44,6 +44,8 @@ make it happen and watch, don't reason about it.
 
 - Compare with the last release on the same machine, same data, nothing else
   running. Median of several runs; note the spread.
+- Numbers got worse everywhere? Look at the machine first (on battery it can
+  be half as fast): run the old and the new build in turns before blaming code.
 - Start and first useful answer, cold and warm. A common action, end to end.
 - Idle: CPU over a minute, wakeups, timers. Doing nothing should cost nothing.
 - Soak: the common action some thousand times. Memory, open files, sockets,

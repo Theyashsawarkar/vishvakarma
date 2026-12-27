@@ -81,6 +81,15 @@ didn't write the code, so don't tell them what you believe is fine. On a
 small machine, run the tester's trials and the benchmarks one at a time:
 a loaded machine measures the load.
 
+Keep the rounds few. Every fix makes the commit new, so:
+
+- Collect every agent's answer on one commit, then change once.
+- Two findings in one rule mean the rule is wrong: state the principle and
+  fix that, or the next small fix opens the next hole.
+- Then ask each agent only about the diff, on the new commit.
+- Release several small tools with one panel: five agents, a ledger per repo.
+- Clear the agents' test copies between rounds; `/tmp` is often memory.
+
 ## 5. The gate
 
 ```sh
