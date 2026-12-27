@@ -2,6 +2,14 @@
 
 Newest first. Releases are tags (`vX.Y.Z`) with `VERSION` in vishvakarma/__init__.py.
 
+## v0.26.0 -- 2026-12-27
+
+- **nikaṣa**, a new skill (निकष, the goldsmith's touchstone): the gate before anything goes out. A repo's `nikasha.toml`
+  lists its checks and speed budgets; `nikasha.py run` measures them against the last release, the fault, soak, restart
+  and upgrade trials are in `references/trials.md`, agni-pariksha's panel must be green on the same commit, and a pass is
+  remembered by commit. Vayu's pre-push hook refuses a `v*` tag that never passed. No published skill did this: the ones
+  found are checklists that measure nothing.
+
 ## v0.25.0 -- 2026-12-24
 
 - **prastāva**, a new skill: proposal and cold outreach mails that get replies (a freelancer answering a posted

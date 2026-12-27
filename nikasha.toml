@@ -1,0 +1,21 @@
+# What a release of vishvakarma must pass (the nikasha skill). The tests use a throwaway HOME.
+
+[[check]]
+name = "lint"
+run = "ruff check ."
+quick = true
+
+[[check]]
+name = "tests"
+run = "python3 -m unittest discover -s tests"
+quick = true
+timeout = 300
+
+[[measure]]
+name = "vishvakarma --version"
+run = "python3 -c \"import subprocess,time; t=time.time(); subprocess.run(['bin/vishvakarma','--version'],check=True,stdout=subprocess.DEVNULL); print(round((time.time()-t)*1000))\""
+unit = "ms"
+runs = 7
+max = 400
+worse = 30
+noise = 30

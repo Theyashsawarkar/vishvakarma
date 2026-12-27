@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>nikasha · vishvakarma</title>
+<meta name="description" content="Every skill and tool, in every AI agent: Claude Code on every account, Codex, opencode, Gemini CLI, in every session.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="nikasha · vishvakarma">
+<meta property="og:description" content="Every skill and tool, in every AI agent: Claude Code on every account, Codex, opencode, Gemini CLI, in every session.">
+<meta property="og:image" content="https://vishvakarma.theyashsawarkar.dev/assets/tour/poster.webp">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/tiro-vayu.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* the page waits, hidden, for its fonts (home.js then adds "ready"); if that never comes, show it anyway */
+document.documentElement.classList.add("js");setTimeout(function(){document.documentElement.classList.add("ready")},2500)</script>
+<link rel="stylesheet" href="../assets/alankara/dock.css">
+<link rel="stylesheet" href="../assets/home.css">
+<script src="../assets/alankara/dock.js" defer></script>
+<script src="../assets/home.js" defer></script>
+</head>
+<body id="top">
+<canvas class="breeze" aria-hidden="true"></canvas>
+<header class="doc-head wrap">
+  <a class="brand" href="../index.html" aria-label="vishvakarma, home"><img class="logo tile" src="../assets/logo.svg" alt="" width="56" height="56"><span aria-hidden="true">vishvakarma</span></a>
+  <h1>nikasha</h1>
+  
+</header>
+<main class="doc wrap">
+  
+  <article class="prose"><p class="n"><a href="index.html">← All skills</a></p><h2><code>nikasha</code></h2><p class="lead">The release gate - prove a version is stable, fast, reliable and safe before it goes out. Runs the repo&#x27;s own checks and speed budgets (nikasha.toml) against the last release, puts the change through fault, soak and upgrade trials, has fresh reviewers (robustness, performance, security) and a tester take it apart through agni-pariksha until all are green on one commit, and only then lets the version tag be pushed. Use before pushing code to GitHub (the quick form) and before every release, version bump, tag, publish or deploy (the full form); and when the user asks whether something is stable, production-ready, release-ready, reliable, or tested for edge cases.</p><blockquote><p><b>Use it</b>: ask any agent in your own words. It picks this skill by the description above, opens these instructions and follows them. Already in every agent vishvakarma syncs.</p></blockquote><h3>Files</h3><ul><li><a href="https://github.com/Theyashsawarkar/vishvakarma/blob/main/skills/nikasha/SKILL.md"><code>SKILL.md</code></a> the instructions</li><li><a href="https://github.com/Theyashsawarkar/vishvakarma/blob/main/skills/nikasha/references/trials.md"><code>references/trials.md</code></a></li><li><a href="https://github.com/Theyashsawarkar/vishvakarma/blob/main/skills/nikasha/scripts/nikasha.py"><code>scripts/nikasha.py</code></a></li></ul><h2 id="nikaṣa-the-touchstone"><a class="anchor" href="#nikaṣa-the-touchstone">#</a>Nikaṣa: the touchstone</h2>
+<p><em>Nikaṣa</em> (निकष) is the stone a goldsmith rubs gold on to see whether it is gold. Nothing we make goes out until it has left its mark here.</p>
+<p>It owns the <strong>gate</strong>. The work is done by skills that exist: the panel and its ledger are <code>agni-pariksha</code>'s, finding and fixing slowness is <code>vega</code>'s, security is the installed reviewers'. Don't repeat them; run them.</p>
+<h3 id="which-form"><a class="anchor" href="#which-form">#</a>Which form</h3>
+<div class="table"><table><thead><tr><th>What is going out</th><th>Do</th></tr></thead><tbody><tr><td>A push of ordinary commits</td><td><strong>Quick:</strong> <code>nikasha.py run --quick</code>, then read your own diff once against <code>references/trials.md</code> (only the sections it touches).</td></tr><tr><td>A release, tag, publish or deploy</td><td><strong>Full:</strong> all the steps below.</td></tr><tr><td>Only words or pictures changed (no code)</td><td>The checks alone, and say so: <code>gate --no-panel &quot;docs only&quot;</code>.</td></tr></tbody></table></div>
+<pre class="code" data-lang="sh"><code>N=&quot;$(vishvakarma path nikasha)/scripts/nikasha.py&quot;   # or this skill&#x27;s folder</code></pre>
+<h3 id="1-make-the-release-commit-first"><a class="anchor" href="#1-make-the-release-commit-first">#</a>1. Make the release commit first</h3>
+<p>Bump the version, write the changelog, build what is committed. The gate passes <strong>one commit</strong>; a bump made afterwards is an unproven commit.</p>
+<h3 id="2-the-repos-touchstone-nikashatoml"><a class="anchor" href="#2-the-repos-touchstone-nikashatoml">#</a>2. The repo's touchstone: <code>nikasha.toml</code></h3>
+<p>If the repo has none, write it: the checks a machine can repeat, and the speeds its users feel. Keep it short, every line earning its time.</p>
+<pre class="code" data-lang="toml"><code>[[check]]
+name = &quot;unit&quot;
+run = &quot;pnpm test&quot;
+quick = true            # also part of the quick form
+timeout = 300           # seconds (default 600)
+
+[[measure]]
+name = &quot;start&quot;
+run = &quot;node tests/bench/start.mjs&quot;   # the last number it prints is the reading
+unit = &quot;ms&quot;
+runs = 5                # the median counts
+max = 800               # never above this
+worse = 20              # percent it may lose against the last release
+noise = 10              # a loss smaller than this (in units) is noise</code></pre>
+<p>Measure what a user waits for or pays for: start, a common action, stop, memory after an hour's work, CPU while idle, size on disk. Every measure needs a <code>max</code>. A stop time belongs in every daemon's file.</p>
+<h3 id="3-trials"><a class="anchor" href="#3-trials">#</a>3. Trials</h3>
+<p>Read <code>references/trials.md</code> and run the ones this program can fail: faults, soak, stop and restart mid-work, two at once, upgrade from the last release with its real data, and going back. A trial that finds something becomes a test in the repo, then the fix.</p>
+<p><strong>A test that was never seen failing proves nothing.</strong> For each bug: run the new test on the unfixed code and watch it fail for the right reason, then on the fix. Feed it what the real other side sends (record it), not what you imagine it sends.</p>
+<h3 id="4-fresh-eyes"><a class="anchor" href="#4-fresh-eyes">#</a>4. Fresh eyes</h3>
+<p>Run <code>agni-pariksha</code> with these lenses (add ui, a11y or docs when they changed), and tell every agent what changed since the last release:</p>
+<pre class="code" data-lang="sh"><code>python3 &quot;$(vishvakarma path agni-pariksha)/scripts/ledger.py&quot; init --kind &lt;kinds&gt; --lenses code,robustness,performance,security</code></pre>
+<p>Give each reviewer its section of <code>references/trials.md</code> with its lens. They didn't write the code, so don't tell them what you believe is fine. On a small machine, run the tester's trials and the benchmarks one at a time: a loaded machine measures the load.</p>
+<h3 id="5-the-gate"><a class="anchor" href="#5-the-gate">#</a>5. The gate</h3>
+<pre class="code" data-lang="sh"><code>python3 &quot;$N&quot; run      # every check and measure, on a clean tree
+python3 &quot;$N&quot; gate     # PASSED only if all of it, and the panel, is green on HEAD</code></pre>
+<p>A pass is remembered by commit, and its readings are the next release's baseline. The pre-push hook refuses a <code>v*</code> tag on a commit that never passed (in repos with a <code>nikasha.toml</code>).</p>
+<p>Then release what passed, that commit. After it is out: install it the way a user does, run it once, and watch its log for errors.</p>
+<h3 id="report"><a class="anchor" href="#report">#</a>Report</h3>
+<p>What ran, what it found, before → after for each measure, what was not tested and why. A failed or skipped check is said first.</p>
+<h3 id="never"><a class="anchor" href="#never">#</a>Never</h3>
+<ul><li>Never raise a budget, loosen a check or delete a test to pass. A budget that is wrong is changed in its own commit with the reason.</li><li>Never call a check passed that was skipped or run on another commit.</li><li>Never test on the user's accounts, data or screen.</li><li>Never push past the hook with <code>--no-verify</code>.</li><li>A pass is not permission: releasing still needs the user's OK.</li></ul></article>
+</main>
+<footer class="signoff">
+  <p class="sig">— Yash</p>
+  <p class="note">Thanks for looking. vishvakarma is one of the tools I use every day in Vayu, and it's free and open source: use it on its own, or with the whole desktop.</p>
+  <div class="row">
+    <span class="small">© 2026 · <a href="https://theyashsawarkar.dev/">Yash Sawarkar</a> · part of <a href="https://vayu.theyashsawarkar.dev/">Vayu</a> · MIT licence</span>
+    <nav class="links" aria-label="Project">
+      <a class="fl gh" href="https://github.com/Theyashsawarkar/vishvakarma" aria-label="GitHub"><span class="ic"><svg class="" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></span><span class="lb" aria-hidden="true"><span class="t">GitHub</span></span></a>
+      <a class="fl rel" href="https://github.com/Theyashsawarkar/vishvakarma/releases" aria-label="Releases"><span class="ic"><svg class="" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.2 7.2a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.2-7.2a1 1 0 0 1-.3-.7Z"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/></svg></span><span class="lb" aria-hidden="true"><span class="t">Releases</span></span></a>
+      <a class="fl bug" href="https://github.com/Theyashsawarkar/vishvakarma/issues" aria-label="Report a problem"><span class="ic"><svg class="" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6.5V5a4 4 0 0 1 8 0v1.5"/><rect x="6" y="6.5" width="12" height="13" rx="6"/><path d="M12 11v8.5M3 12h3M18 12h3M4 7l2.5 1.5M20 7l-2.5 1.5M4 18l2.5-1.5M20 18l-2.5-1.5"/></svg></span><span class="lb" aria-hidden="true"><span class="t">Report a problem</span></span></a>
+    </nav>
+  </div>
+</footer>
+<nav class="dock" aria-label="Sections">
+  <a class="home" href="../index.html#top" aria-label="vishvakarma, to the top"><img src="../assets/logo.svg" alt="" width="34" height="34"></a>
+  <div class="tabs">
+    <a href="../index.html"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9.5v5l4.5-2.5Z" fill="currentColor"/></svg><span class="lb">Home</span></a>
+    <a href="../guide.html"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5c3-1.3 6.2-1.3 9.5.8 3.3-2.1 6.5-2.1 9.5-.8v13c-3-1.3-6.2-1.3-9.5.8-3.3-2.1-6.5-2.1-9.5-.8Z"/><path d="M12 6.3v13"/></svg><span class="lb">Guide</span></a>
+    <a href="../changelog.html"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.2 7.2a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.2-7.2a1 1 0 0 1-.3-.7Z"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/></svg><span class="lb">Changelog</span></a>
+    <a href="../skills/index.html" class="on" aria-current="page"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 8.5 12 13.5l9.5-5Z"/><path d="m2.5 12.5 9.5 5 9.5-5M2.5 16.5l9.5 5 9.5-5"/></svg><span class="lb">Skills</span></a>
+    <a href="https://github.com/Theyashsawarkar/vishvakarma"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg><span class="lb">GitHub</span></a>
+  </div>
+</nav>
+</body>
+</html>
